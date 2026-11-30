@@ -2,6 +2,7 @@ using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using Andhrimnir.Server;
 using Andhrimnir.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,6 +15,21 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(options =>
+    {
+        options.Events.OnRedirectToLogin = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return Task.CompletedTask;
+        };
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        };
+    });
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
@@ -27,5 +43,6 @@ await using (var scope = app.Services.CreateAsyncScope())
 }
 
 app.MapGet("/", () => "Hello World!");
+app.MapEventEndpoints();
 
 app.Run();
