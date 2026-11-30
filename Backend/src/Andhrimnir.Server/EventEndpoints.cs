@@ -146,11 +146,4 @@ internal static class EventEndpoints
         device.PlacesPerDevice = input.PlacesPerDevice;
         device.IsActive = input.IsActive;
     }
-
-    private sealed record EventScheduleInput(
-        DateTimeOffset? OrderingStartsAt, DateTimeOffset? WarmOrderingEndsAt, DateTimeOffset? OrderingEndsAt,
-        int SlotDurationMinutes = 15, int MinimumPreparationMinutes = 15);
-
-    private sealed record OrderingPauseInput(bool? Paused);
-    private sealed record DeviceInput(string? Name, int Count, int PlacesPerDevice, bool IsActive = true);
 }
