@@ -4,8 +4,8 @@ LAN-Catering project Heimdal
 
 Deze repository bevat:
 
-- **`backend/`**: ASP.NET Core API (.NET 9, EF Core, MySQL via Docker Compose)
-- **`frontend/`**: React + Vite + TypeScript + Tailwind CSS
+- **`Backend/`**: ASP.NET Core API (.NET 9, EF Core, MySQL via Docker Compose)
+- **`Frontend/`**: React + Vite + TypeScript + Tailwind CSS
 
 Deze README beschrijft hoe je het project **lokaal draaiend krijgt** nadat je het gecloned hebt.
 
@@ -52,7 +52,7 @@ node -v
 pnpm -v
 ```
 
-Installeer ook de EF Core CLI-tool (eenmalig, nodig voor databasemigraties):
+Installeer de EF Core CLI-tool als je migraties wilt maken of handmatig uitvoeren:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 9.*
@@ -119,23 +119,13 @@ dotnet build
 
 ### 3.4 Databaseschema aanmaken (migrations)
 
-Migrations worden **niet** in Git bewaard (`Migrations/` staat in `.gitignore`, ze zijn gegenereerd en
-veroorzaken anders merge-conflicten). Elke developer maakt ze dus lokaal aan op basis van de huidige
-entities. De API voert de gegenereerde migrations bij het opstarten uit. Bij de eerste setup:
-
-```bash
-dotnet ef migrations add InitialCreate --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
-```
-
-**Na een `git pull` waarin entities of configuraties gewijzigd zijn**, pas je je lokale database aan met
-een nieuwe migration en start je de API opnieuw:
+De API past de migraties uit Git toe bij het opstarten. Bij een nieuwe checkout hoef je geen
+migratie te genereren. Wijzig je het datamodel, maak dan een migratie aan en commit die samen
+met de modelwijziging:
 
 ```bash
 dotnet ef migrations add <KorteBeschrijving> --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
 ```
-
-Loopt je lokale migrationgeschiedenis in de knoop, dan kan je altijd van nul herbeginnen, zie
-[Problemen oplossen](#9-problemen-oplossen).
 
 ### 3.5 API starten
 
@@ -145,16 +135,16 @@ dotnet run --project src/Andhrimnir.Server
 
 In de console zie je op welke URL de API draait (de poort staat ook in
 `src/Andhrimnir.Server/Properties/launchSettings.json`). Open die URL in je browser: je zou
-`API is running` moeten zien.
+`Hello World!` moeten zien.
 
 ---
 
 ## 4. Frontend starten
 
-Alle commando's in dit hoofdstuk voer je uit vanuit de map `frontend/`:
+Alle commando's in dit hoofdstuk voer je uit vanuit de map `Frontend/`:
 
 ```bash
-cd frontend
+cd Frontend
 pnpm install
 pnpm dev
 ```
@@ -173,7 +163,7 @@ pnpm lint --fix # automatisch herstellen
 
 ## 5. Tests en linting
 
-**Backend** (vanuit `backend/`):
+**Backend** (vanuit `Backend/`):
 
 ```bash
 dotnet test
@@ -182,7 +172,7 @@ dotnet test
 Integratietests die een database nodig hebben, gebruiken een aparte testdatabase. Laat tests nooit je
 ontwikkelingsdata aanpassen.
 
-**Frontend** (vanuit `frontend/`):
+**Frontend** (vanuit `Frontend/`):
 
 ```bash
 pnpm lint
@@ -194,7 +184,7 @@ Voer `pnpm lint` en `dotnet test` uit **vóór elke commit**.
 
 ## 6. Handige commando's
 
-### Backend (vanuit `backend/`)
+### Backend (vanuit `Backend/`)
 
 | Commando                                                                                                       | Wat het doet                               |
 | -------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -207,7 +197,7 @@ Voer `pnpm lint` en `dotnet test` uit **vóór elke commit**.
 | `dotnet ef migrations add <Naam> --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence` | Maakt een nieuwe migration aan             |
 | `dotnet ef database update --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence`       | Voert migrations uit op de database        |
 
-### Frontend (vanuit `frontend/`)
+### Frontend (vanuit `Frontend/`)
 
 | Commando                        | Wat het doet                                 |
 | ------------------------------- | -------------------------------------------- |
@@ -224,19 +214,19 @@ Voer `pnpm lint` en `dotnet test` uit **vóór elke commit**.
 
 ```text
 Andhrimnir/
-├── backend/
+├── Backend/
 │   ├── Andhrimnir.sln
 │   ├── compose.yaml                  # MySQL via Docker
 │   ├── src/
 │   │   ├── Andhrimnir.Domain/        # entities en businessregels
 │   │   ├── Andhrimnir.Services/      # use-cases, applicatielogica, validatie
-│   │   ├── Andhrimnir.Persistence/   # DbContext, configuraties (Migrations/ is lokaal, niet in Git)
+│   │   ├── Andhrimnir.Persistence/   # DbContext, configuraties en migraties
 │   │   └── Andhrimnir.Server/        # ASP.NET Core API, Program.cs, .env
 │   └── tests/
 │       ├── Andhrimnir.Domain.Tests/
 │       ├── Andhrimnir.Services.Tests/
 │       └── Andhrimnir.Integration.Tests/
-├── frontend/
+├── Frontend/
 │   ├── public/                       # statische bestanden
 │   ├── src/
 │   │   ├── components/
@@ -268,9 +258,7 @@ Server      ──> Persistence
 
 - **Geen geheimen in Git.** `.env`-bestanden worden genegeerd. Pas je de structuur van het `.env` aan,
   update dan ook de `README.md` (zonder echte waarden, indien relevant).
-- **Migrations niet committen.** Ze staan in `.gitignore` en zijn per developer lokaal. Een migration
-  aanmaken wijzigt de database nog niet; dat doet `dotnet ef database update`. Pull je wijzigingen aan
-  entities van een collega, maak dan lokaal een nieuwe migration aan (zie 3.4).
+- **Commit migraties samen met modelwijzigingen.** Gebruik dezelfde migratiegeschiedenis in elke omgeving.
 - **`pnpm-lock.yaml` altijd mee committen.**
 - **Domain blijft schoon.** Geen EF Core- of MySQL-specifieke configuratie in `Domain`; dat hoort in
   `Persistence`.
@@ -293,49 +281,26 @@ Vragen, opmerkingen, commentaar of wil je wat anders kwijt? Neem gerust contact 
 
 **`DB_CONNECTION is not configured` bij het starten van de API**
 Het `.env`-bestand ontbreekt of wordt niet gevonden. Controleer of
-`backend/src/Andhrimnir.Server/.env` bestaat en dat de variabele `DB_CONNECTION` op één regel staat.
-Start je de API vanuit een andere map dan `Andhrimnir.Server`, dan kan `Env.Load()` het bestand missen;
-start dan eens vanuit `backend/src/Andhrimnir.Server` met `dotnet run`.
+`Backend/src/Andhrimnir.Server/.env` bestaat en dat de variabele `DB_CONNECTION` op één regel staat.
 
 **Kan geen verbinding maken met MySQL**
 
 - Draait Docker Desktop? Controleer met `docker compose ps`.
 - Is de container net gestart? Wacht tot `docker compose logs mysql` _ready for connections_ toont.
-- Draait er lokaal al een andere MySQL op poort 3306? Stop die of pas de poort aan in `compose.yaml` en
+- Is de lokale poort 3367 al bezet? Stop die of pas de poort aan in `compose.yaml` en
   in je `.env`.
 
 **`dotnet ef` wordt niet herkend**
 Installeer de tool: `dotnet tool install --global dotnet-ef --version 9.*`. Open daarna een nieuwe terminal.
 
 **`dotnet ef` klaagt over versies of kan het project niet laden**
-Controleer of je .NET SDK 9 gebruikt (`dotnet --version`) en voer de commando's uit vanuit `backend/` met
+Controleer of je .NET SDK 9 gebruikt (`dotnet --version`) en voer de commando's uit vanuit `Backend/` met
 beide parameters `--startup-project` en `--project`.
 
-**De database of mijn lokale migrations zijn in de knoop en ik wil van nul herbeginnen**
+**De lokale database gebruikt een oudere, zelf gegenereerde migratie**
 
-Verwijder de lokale migrations en de database, en maak ze opnieuw aan:
-
-```bash
-# 1. lokale migrations verwijderen (note, je kan dit ook gw handmatig verwijderen)
-#    macOS / Linux / Git Bash:
-rm -rf src/Andhrimnir.Persistence/Migrations
-#    Windows PowerShell:
-Remove-Item -Recurse -Force src/Andhrimnir.Persistence/Migrations
-
-# 2. database wissen en opnieuw starten
-docker compose down -v
-docker compose up -d
-
-# 3. migration opnieuw aanmaken en uitvoeren
-dotnet ef migrations add InitialCreate --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
-dotnet ef database update --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
-```
-
-⚠️ Dit verwijdert al je lokale databasegegevens.
-
-**`database update` doet niets / tabellen ontbreken na het clonen**
-Migrations zitten niet in Git. Maak eerst lokaal een migration aan met
-`dotnet ef migrations add InitialCreate ...` (zie 3.4) en voer daarna `database update` uit.
+Gebruik voor de migraties uit Git een nieuwe lokale databasenaam in `.env`. Bewaar de bestaande
+database als je de gegevens nog nodig hebt. De API maakt het nieuwe schema bij de start aan.
 
 **`pnpm` wordt niet herkend**
 Installeer pnpm volgens <https://pnpm.io/installation> en open een nieuwe terminal.
