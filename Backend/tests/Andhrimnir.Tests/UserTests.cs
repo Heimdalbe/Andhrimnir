@@ -7,10 +7,14 @@ namespace Andhrimnir.Tests;
 
 public sealed class UserTests
 {
+    private const string Password = "TESTCODE9";
+    private readonly PasswordHasher<User> _hasher = new();
+    private UserPasswords Passwords => new(_hasher);
+
     [Fact]
     public void UserKeepsMultipleDistinctRoles()
     {
-        var user = new User("Sander", "De Smet", UserRole.Klant);
+        var user = Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, Password);
 
         user.AddRole(UserRole.Keuken);
         user.AddRole(UserRole.Klant);
@@ -21,7 +25,7 @@ public sealed class UserTests
     [Fact]
     public void UserWithoutRegistrationUsesNameAndEmptyOptionalFields()
     {
-        var user = new User(" Sander ", " De Smet ", UserRole.Klant);
+        var user = Passwords.CreateUser(" Sander ", " De Smet ", UserRole.Klant, Password);
 
         Assert.Equal("Sander D.", user.DisplayName);
         Assert.Equal("Sander", user.Nickname);
@@ -33,20 +37,36 @@ public sealed class UserTests
     }
 
     [Fact]
+    public void CreatingUserStoresAVerifiableHashImmediately()
+    {
+        var user = Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, Password);
+
+        Assert.NotEqual(Password, user.PasswordHash);
+        Assert.Equal(PasswordVerificationResult.Success, _hasher.VerifyHashedPassword(user, user.PasswordHash, Password));
+        Assert.Equal(PasswordVerificationResult.Failed, _hasher.VerifyHashedPassword(user, user.PasswordHash, "testcode9"));
+    }
+
+    [Fact]
     public void SettingPasswordStoresAVerifiableSaltedHash()
     {
-        const string password = "TESTCODE9";
-        var user = new User("Sander", "De Smet", UserRole.Klant);
-        var hasher = new PasswordHasher<User>();
-        var passwords = new UserPasswords(hasher);
-
-        passwords.SetPassword(user, password);
+        var user = Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, Password);
         var firstHash = user.PasswordHash;
-        passwords.SetPassword(user, password);
+        const string newPassword = "TESTCODE8";
 
-        Assert.NotEqual(password, user.PasswordHash);
+        Passwords.SetPassword(user, Password);
         Assert.NotEqual(firstHash, user.PasswordHash);
-        Assert.Equal(PasswordVerificationResult.Success, hasher.VerifyHashedPassword(user, user.PasswordHash, password));
-        Assert.Equal(PasswordVerificationResult.Failed, hasher.VerifyHashedPassword(user, user.PasswordHash, "testcode9"));
+
+        Passwords.SetPassword(user, newPassword);
+        Assert.NotEqual(newPassword, user.PasswordHash);
+        Assert.Equal(PasswordVerificationResult.Success, _hasher.VerifyHashedPassword(user, user.PasswordHash, newPassword));
+        Assert.Equal(PasswordVerificationResult.Failed, _hasher.VerifyHashedPassword(user, user.PasswordHash, Password));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void CreatingUserRequiresPassword(string password)
+    {
+        Assert.Throws<ArgumentException>(() => Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, password));
     }
 }

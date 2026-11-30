@@ -10,7 +10,7 @@ public sealed class User
     {
     }
 
-    public User(string firstName, string lastName, UserRole role, string? nickname = null, string? email = null)
+    private User(string firstName, string lastName, UserRole role, string? nickname, string? email)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
         ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
@@ -41,8 +41,20 @@ public sealed class User
             _roles.Add(new UserRoleAssignment(role));
     }
 
-    public void SetPasswordHash(string passwordHash)
+    internal static User Create(
+        string firstName, string lastName, UserRole role, string password,
+        string? nickname, string? email, Func<User, string, string> hashPassword)
     {
+        var user = new User(firstName, lastName, role, nickname, email);
+        user.ChangePassword(password, hashPassword);
+        return user;
+    }
+
+    internal void ChangePassword(string password, Func<User, string, string> hashPassword)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(password);
+
+        var passwordHash = hashPassword(this, password);
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
         PasswordHash = passwordHash;
     }
