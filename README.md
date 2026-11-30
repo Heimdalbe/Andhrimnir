@@ -77,10 +77,10 @@ cd Andhrimnir
 
 ## 3. Backend starten
 
-Alle commando's in dit hoofdstuk voer je uit vanuit de map `backend/`:
+Alle commando's in dit hoofdstuk voer je uit vanuit de map `Backend/`:
 
 ```bash
-cd backend
+cd Backend
 ```
 
 ### 3.1 Database starten (Docker)
@@ -105,7 +105,7 @@ Wacht tot je een melding ziet dat de server _ready for connections_ is.
 De connection string staat **niet** in Git. Maak lokaal je eigen `.env` aan in `src/Andhrimnir.Server/.env` op basis van het voorbeeld:
 
 ```env
-DB_CONNECTION=Server=localhost;Port=3306;Database=AndhrimnirDbDEV;User=root;Password=root;
+DB_CONNECTION=Server=localhost;Port=3367;Database=AndhrimnirDbDEV;User=root;Password=root;
 ```
 
 > ⚠️ Commit `.env` nooit. Het staat in `.gitignore`.
@@ -121,19 +121,17 @@ dotnet build
 
 Migrations worden **niet** in Git bewaard (`Migrations/` staat in `.gitignore`, ze zijn gegenereerd en
 veroorzaken anders merge-conflicten). Elke developer maakt ze dus lokaal aan op basis van de huidige
-entities. Bij de eerste setup:
+entities. De API voert de gegenereerde migrations bij het opstarten uit. Bij de eerste setup:
 
 ```bash
 dotnet ef migrations add InitialCreate --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
-dotnet ef database update --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
 ```
 
 **Na een `git pull` waarin entities of configuraties gewijzigd zijn**, pas je je lokale database aan met
-een nieuwe migration:
+een nieuwe migration en start je de API opnieuw:
 
 ```bash
 dotnet ef migrations add <KorteBeschrijving> --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
-dotnet ef database update --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
 ```
 
 Loopt je lokale migrationgeschiedenis in de knoop, dan kan je altijd van nul herbeginnen, zie
