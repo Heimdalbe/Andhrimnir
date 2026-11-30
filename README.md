@@ -173,8 +173,6 @@ pnpm lint --fix # automatisch herstellen
 
 ## 5. Tests en linting
 
-### (MOMENTEEL ZIT ER NIKS VAN TESTING IN DE REPO, DIT IS PAS VOOR LATER)
-
 **Backend** (vanuit `backend/`):
 
 ```bash
