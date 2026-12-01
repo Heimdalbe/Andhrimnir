@@ -8,11 +8,11 @@ public sealed class OrderPart
     {
     }
 
-    internal OrderPart(int sequence, DateTimeOffset? slotStart, DateTimeOffset placedAt)
+    internal OrderPart(int sequence, DateTimeOffset? slotStart, DateTimeOffset placedAt, int customerId)
     {
         Sequence = sequence;
         SlotStart = slotStart;
-        RecordStatus(slotStart is null ? OrderStatus.Klaar : OrderStatus.Nieuw, placedAt, actorId: null);
+        RecordStatus(slotStart is null ? OrderStatus.Klaar : OrderStatus.Nieuw, placedAt, customerId);
     }
 
     public long Id { get; private set; }
@@ -44,7 +44,7 @@ public sealed class OrderPart
         _ => false
     };
 
-    private void RecordStatus(OrderStatus status, DateTimeOffset changedAt, int? actorId)
+    private void RecordStatus(OrderStatus status, DateTimeOffset changedAt, int actorId)
     {
         Status = status;
         StatusChangedAt = changedAt;
@@ -59,7 +59,7 @@ public sealed class OrderStatusChange
     {
     }
 
-    internal OrderStatusChange(int revision, OrderStatus status, DateTimeOffset changedAt, int? actorId)
+    internal OrderStatusChange(int revision, OrderStatus status, DateTimeOffset changedAt, int actorId)
     {
         Revision = revision;
         Status = status;
@@ -70,5 +70,5 @@ public sealed class OrderStatusChange
     public int Revision { get; private set; }
     public OrderStatus Status { get; private set; }
     public DateTimeOffset ChangedAt { get; private set; }
-    public int? ActorId { get; private set; }
+    public int ActorId { get; private set; }
 }

@@ -36,7 +36,7 @@ public sealed class Order
         PlacedAt = placedAt.ToUniversalTime();
 
         for (var index = 0; index < slots.Length; index++)
-            _parts.Add(new OrderPart(index + 1, slots[index], PlacedAt));
+            _parts.Add(new OrderPart(index + 1, slots[index], PlacedAt, customerId));
     }
 
     public long Id { get; private set; }

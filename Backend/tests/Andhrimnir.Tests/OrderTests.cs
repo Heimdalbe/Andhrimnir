@@ -14,7 +14,11 @@ public sealed class OrderTests
 
         Assert.Equal(["042-1", "042-2"], order.Parts.Select(part => order.PickupNumber(part.Sequence)));
         Assert.Equal(PlacedAt.AddHours(1), order.Parts[0].SlotStart);
-        Assert.All(order.Parts, part => Assert.Equal(OrderStatus.Nieuw, part.Status));
+        Assert.All(order.Parts, part =>
+        {
+            Assert.Equal(OrderStatus.Nieuw, part.Status);
+            Assert.Equal(order.CustomerId, Assert.Single(part.StatusChanges).ActorId);
+        });
         Assert.Equal(18, order.TotalCoins);
         Assert.Equal(12, order.TableNumber);
         Assert.Equal("Geen noten", order.Note);
@@ -26,7 +30,9 @@ public sealed class OrderTests
         var order = new Order(1, 42, 7, 5, PlacedAt, [null]);
 
         Assert.Equal("042", order.PickupNumber(1));
-        Assert.Equal(OrderStatus.Klaar, Assert.Single(order.Parts).Status);
+        var part = Assert.Single(order.Parts);
+        Assert.Equal(OrderStatus.Klaar, part.Status);
+        Assert.Equal(order.CustomerId, Assert.Single(part.StatusChanges).ActorId);
     }
 
     [Fact]
