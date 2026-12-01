@@ -52,7 +52,7 @@ node -v
 pnpm -v
 ```
 
-Installeer de EF Core CLI-tool als je migraties wilt maken of handmatig uitvoeren:
+Installeer de EF Core CLI-tool om de lokale migraties te maken:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 9.*
@@ -119,13 +119,14 @@ dotnet build
 
 ### 3.4 Databaseschema aanmaken (migrations)
 
-De API past de migraties uit Git toe bij het opstarten. Bij een nieuwe checkout hoef je geen
-migratie te genereren. Wijzig je het datamodel, maak dan een migratie aan en commit die samen
-met de modelwijziging:
+Genereer bij de eerste setup een lokale migratie vanuit `Backend/`:
 
 ```bash
-dotnet ef migrations add <KorteBeschrijving> --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
+dotnet ef migrations add InitialCreate --startup-project src/Andhrimnir.Server --project src/Andhrimnir.Persistence
 ```
+
+Maak na een wijziging aan het datamodel een volgende migratie aan met hetzelfde commando
+en een nieuwe naam. De API past je lokale migraties toe bij het opstarten.
 
 ### 3.5 API starten
 
@@ -220,7 +221,7 @@ Andhrimnir/
 │   ├── src/
 │   │   ├── Andhrimnir.Domain/        # entities en businessregels
 │   │   ├── Andhrimnir.Services/      # use-cases, applicatielogica, validatie
-│   │   ├── Andhrimnir.Persistence/   # DbContext, configuraties en migraties
+│   │   ├── Andhrimnir.Persistence/   # DbContext, configuraties en lokale migraties
 │   │   └── Andhrimnir.Server/        # ASP.NET Core API, Program.cs, .env
 │   └── tests/
 │       ├── Andhrimnir.Domain.Tests/
@@ -258,7 +259,7 @@ Server      ──> Persistence
 
 - **Geen geheimen in Git.** `.env`-bestanden worden genegeerd. Pas je de structuur van het `.env` aan,
   update dan ook de `README.md` (zonder echte waarden, indien relevant).
-- **Commit migraties samen met modelwijzigingen.** Gebruik dezelfde migratiegeschiedenis in elke omgeving.
+- **Genereer migraties lokaal.** De map `Migrations/` staat in `.gitignore`.
 - **`pnpm-lock.yaml` altijd mee committen.**
 - **Domain blijft schoon.** Geen EF Core- of MySQL-specifieke configuratie in `Domain`; dat hoort in
   `Persistence`.
@@ -297,10 +298,11 @@ Installeer de tool: `dotnet tool install --global dotnet-ef --version 9.*`. Open
 Controleer of je .NET SDK 9 gebruikt (`dotnet --version`) en voer de commando's uit vanuit `Backend/` met
 beide parameters `--startup-project` en `--project`.
 
-**De lokale database gebruikt een oudere, zelf gegenereerde migratie**
+**`No EF migrations found` bij het starten van de API**
 
-Gebruik voor de migraties uit Git een nieuwe lokale databasenaam in `.env`. Bewaar de bestaande
-database als je de gegevens nog nodig hebt. De API maakt het nieuwe schema bij de start aan.
+Maak eerst een lokale migratie aan volgens [stap 3.4](#34-databaseschema-aanmaken-migrations).
+Als je de migraties opnieuw moet genereren, gebruik dan een nieuwe lokale databasenaam in `.env`
+om je bestaande gegevens te bewaren.
 
 **`pnpm` wordt niet herkend**
 Installeer pnpm volgens <https://pnpm.io/installation> en open een nieuwe terminal.

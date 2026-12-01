@@ -19,7 +19,11 @@ var app = builder.Build();
 
 await using (var scope = app.Services.CreateAsyncScope())
 {
-    await scope.ServiceProvider.GetRequiredService<AndhrimnirDbContext>().Database.MigrateAsync();
+    var database = scope.ServiceProvider.GetRequiredService<AndhrimnirDbContext>().Database;
+    if (!database.GetMigrations().Any())
+        throw new InvalidOperationException("No EF migrations found. Generate the initial migration as described in the README.");
+
+    await database.MigrateAsync();
 }
 
 app.MapGet("/", () => "Hello World!");
