@@ -11,7 +11,7 @@ public sealed class OrderUpdatesHub : Hub<IOrderUpdatesClient>
 
     public override async Task OnConnectedAsync()
     {
-        if (Context.GetHttpContext()?.Request.Query["view"] == "pickup")
+        if (Context.GetHttpContext()?.Request.Query["view"].ToString() == "pickup")
         {
             await Groups.AddToGroupAsync(Context.ConnectionId, PickupGroup, Context.ConnectionAborted);
             await Clients.Caller.PickupChanged();
