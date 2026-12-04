@@ -11,6 +11,7 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+    public DbSet<SlotBooking> SlotBookings => Set<SlotBooking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,11 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         settings.HasData(new EventSettings());
 
         modelBuilder.Entity<Device>().Property(device => device.Name).HasMaxLength(255);
+
+        var bookings = modelBuilder.Entity<SlotBooking>();
+        bookings.HasKey(booking => new { booking.SlotStart, booking.DeviceId });
+        bookings.Property(booking => booking.SlotStart).HasConversion(utc).HasColumnType("datetime(0)");
+        bookings.HasOne<Device>().WithMany().HasForeignKey(booking => booking.DeviceId).OnDelete(DeleteBehavior.Restrict);
 
         var categories = modelBuilder.Entity<MenuCategory>();
         categories.Property(category => category.Name).HasMaxLength(255);
