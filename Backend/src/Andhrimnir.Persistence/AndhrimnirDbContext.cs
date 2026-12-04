@@ -9,6 +9,8 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
     public DbSet<User> Users => Set<User>();
     public DbSet<EventSettings> EventSettings => Set<EventSettings>();
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
+    public DbSet<MenuItem> MenuItems => Set<MenuItem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -26,6 +28,24 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         settings.HasData(new EventSettings());
 
         modelBuilder.Entity<Device>().Property(device => device.Name).HasMaxLength(255);
+
+        var categories = modelBuilder.Entity<MenuCategory>();
+        categories.Property(category => category.Name).HasMaxLength(255);
+        categories.HasMany(category => category.Items).WithOne()
+            .HasForeignKey(item => item.CategoryId).OnDelete(DeleteBehavior.Restrict);
+
+        var items = modelBuilder.Entity<MenuItem>();
+        items.Property(item => item.Name).HasMaxLength(255);
+        items.Property(item => item.Description).HasMaxLength(255);
+        items.Property(item => item.Price).HasPrecision(10, 2);
+        items.Property(item => item.PhotoFileName).HasMaxLength(37);
+        items.HasOne<Device>().WithMany().HasForeignKey(item => item.DeviceId).OnDelete(DeleteBehavior.Restrict);
+        items.HasMany(item => item.Allergens).WithOne().HasForeignKey(entry => entry.MenuItemId);
+
+        var allergens = modelBuilder.Entity<MenuItemAllergen>();
+        allergens.ToTable("MenuItemAllergens");
+        allergens.HasKey(entry => new { entry.MenuItemId, entry.Allergen });
+        allergens.Property(entry => entry.Allergen).HasConversion<string>().HasMaxLength(24);
 
         const string caseInsensitiveCollation = "utf8mb4_0900_as_ci";
         var users = modelBuilder.Entity<User>();
