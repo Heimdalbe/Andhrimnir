@@ -15,6 +15,7 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
+builder.Services.AddSingleton<MenuPhotos>();
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
@@ -44,5 +45,6 @@ await using (var scope = app.Services.CreateAsyncScope())
 
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
+app.MapMenuEndpoints();
 
 app.Run();
