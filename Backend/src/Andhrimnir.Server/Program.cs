@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using Andhrimnir.Server;
@@ -16,6 +17,8 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddSingleton<MenuPhotos>();
+builder.Services.ConfigureHttpJsonOptions(options =>
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>()));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {

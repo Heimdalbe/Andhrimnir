@@ -191,7 +191,7 @@ internal static class MenuEndpoints
     {
         item.Id, item.CategoryId, item.Name, item.Description, item.Price, item.DeviceId,
         item.PreparationMinutes, item.PlacesRequired, item.InitialStock, item.IsActive,
-        Allergens = item.Allergens.OrderBy(entry => entry.Allergen).Select(entry => entry.Allergen.ToString()),
+        Allergens = item.Allergens.OrderBy(entry => entry.Allergen).Select(entry => entry.Allergen),
         PhotoUrl = item.PhotoFileName is null ? null : $"/api/menu/items/{item.Id}/photo"
     };
 }
