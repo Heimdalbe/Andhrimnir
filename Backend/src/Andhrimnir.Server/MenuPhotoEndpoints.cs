@@ -1,11 +1,8 @@
 using System.Security.Claims;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
+using ImageMagick;
 using Microsoft.EntityFrameworkCore;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.Formats.Webp;
-using SixLabors.ImageSharp.Processing;
 
 namespace Andhrimnir.Server;
 
@@ -13,7 +10,7 @@ internal static class MenuPhotoEndpoints
 {
     private const int MaxUploadBytes = 5 * 1024 * 1024;
     private const long MaxInputPixels = 16_000_000;
-    private const int MaxPhotoSide = 1200;
+    private const uint MaxPhotoSide = 1200;
 
     public static async Task<IResult> GetPhoto(int id, ClaimsPrincipal user, HttpResponse response,
         AndhrimnirDbContext db, MenuPhotos photos, CancellationToken ct)
@@ -31,8 +28,14 @@ internal static class MenuPhotoEndpoints
     public static async Task<IResult> SavePhoto(
         int id, HttpRequest request, AndhrimnirDbContext db, MenuPhotos photos, CancellationToken ct)
     {
-        var mediaType = request.ContentType;
-        if (mediaType is not ("image/jpeg" or "image/png" or "image/webp"))
+        var format = request.ContentType switch
+        {
+            "image/jpeg" => MagickFormat.Jpeg,
+            "image/png" => MagickFormat.Png,
+            "image/webp" => MagickFormat.WebP,
+            _ => MagickFormat.Unknown
+        };
+        if (format == MagickFormat.Unknown)
             return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
 
         var item = await FindItem(id, db, ct);
@@ -50,19 +53,15 @@ internal static class MenuPhotoEndpoints
             buffer.Write(chunk, 0, length);
         }
 
-        using var image = await ReadPhoto(buffer, mediaType, ct);
-        if (image is null)
+        using var image = new MagickImage();
+        if (!await ReadPhoto(image, buffer, format, ct))
             return Results.BadRequest("Geef een geldige JPEG-, PNG- of WebP-foto van maximaal 16 megapixels op.");
 
         var fileName = $"{Guid.NewGuid():N}.webp";
         var stored = false;
         try
         {
-            await image.SaveAsWebpAsync(photos.CreatePath(fileName), new WebpEncoder
-            {
-                Quality = 80,
-                SkipMetadata = true
-            }, ct);
+            await image.WriteAsync(photos.CreatePath(fileName), MagickFormat.WebP, ct);
             stored = await CurrentPhoto(db, item)
                 .ExecuteUpdateAsync(update => update.SetProperty(value => value.PhotoFileName, fileName)) == 1;
             if (!stored)
@@ -111,31 +110,29 @@ internal static class MenuPhotoEndpoints
     private static IQueryable<MenuItem> CurrentPhoto(AndhrimnirDbContext db, MenuItem item) =>
         db.MenuItems.Where(value => value.Id == item.Id && value.PhotoFileName == item.PhotoFileName);
 
-    private static async Task<Image?> ReadPhoto(MemoryStream buffer, string mediaType, CancellationToken ct)
+    private static async Task<bool> ReadPhoto(
+        MagickImage image, MemoryStream buffer, MagickFormat format, CancellationToken ct)
     {
         try
         {
-            var options = new DecoderOptions { MaxFrames = 1 };
+            var settings = new MagickReadSettings { Format = format, FrameIndex = 0, FrameCount = 1 };
             buffer.Position = 0;
-            var info = await Image.IdentifyAsync(options, buffer, ct);
-            if (info.Metadata.DecodedImageFormat?.DefaultMimeType != mediaType ||
-                (long)info.Width * info.Height > MaxInputPixels)
-                return null;
+            await image.PingAsync(buffer, settings, ct);
+            if ((long)image.Width * image.Height > MaxInputPixels)
+                return false;
 
             buffer.Position = 0;
-            var image = await Image.LoadAsync(options, buffer, ct);
-            image.Mutate(context => context.AutoOrient());
+            await image.ReadAsync(buffer, settings, ct);
+            image.AutoOrient();
             if (image.Width > MaxPhotoSide || image.Height > MaxPhotoSide)
-                image.Mutate(context => context.Resize(new ResizeOptions
-                {
-                    Mode = ResizeMode.Max,
-                    Size = new Size(MaxPhotoSide, MaxPhotoSide)
-                }));
-            return image;
+                image.Resize(MaxPhotoSide, MaxPhotoSide);
+            image.Strip();
+            image.Quality = 80;
+            return true;
         }
-        catch (Exception exception) when (exception is UnknownImageFormatException or InvalidImageContentException)
+        catch (MagickException)
         {
-            return null;
+            return false;
         }
     }
 }
