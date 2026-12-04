@@ -28,7 +28,7 @@ public sealed class UserTests
         var user = Passwords.CreateUser(" Sander ", " De Smet ", UserRole.Klant, Password);
 
         Assert.Equal("Sander D.", user.DisplayName);
-        Assert.Equal("sander", user.Nickname);
+        Assert.Equal("Sander", user.Nickname);
         Assert.Null(user.Email);
         Assert.Null(user.HeimdalId);
         Assert.Null(user.DiscordId);
@@ -36,15 +36,17 @@ public sealed class UserTests
         Assert.True(user.IsActive);
     }
 
-    [Fact]
-    public void CreatingUserNormalizesNamesToLowercase()
+    [Theory]
+    [InlineData("de Bruyker")]
+    [InlineData("De Bruyker")]
+    public void CreatingUserPreservesNameCasing(string lastName)
     {
-        var user = Passwords.CreateUser(" WoUT ", " Van DEN Berg ", UserRole.Klant, Password, nickname: " NiCK ");
+        var user = Passwords.CreateUser(" WoUT ", $" {lastName} ", UserRole.Klant, Password, nickname: " NiCK ");
 
-        Assert.Equal("wout", user.FirstName);
-        Assert.Equal("van den berg", user.LastName);
-        Assert.Equal("nick", user.Nickname);
-        Assert.Equal("Wout V.", user.DisplayName);
+        Assert.Equal("WoUT", user.FirstName);
+        Assert.Equal(lastName, user.LastName);
+        Assert.Equal("NiCK", user.Nickname);
+        Assert.Equal("WoUT D.", user.DisplayName);
     }
 
     [Fact]

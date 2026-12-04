@@ -9,11 +9,12 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        const string caseInsensitiveCollation = "utf8mb4_0900_as_ci";
         var users = modelBuilder.Entity<User>();
-        users.Property(user => user.FirstName).HasMaxLength(255);
-        users.Property(user => user.LastName).HasMaxLength(255);
-        users.Property(user => user.Nickname).HasMaxLength(255);
-        users.Property(user => user.Email).HasMaxLength(255).UseCollation("utf8mb4_0900_as_ci");
+        users.Property(user => user.FirstName).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
+        users.Property(user => user.LastName).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
+        users.Property(user => user.Nickname).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
+        users.Property(user => user.Email).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
         users.Property(user => user.PasswordHash).HasMaxLength(255);
         users.HasIndex(user => user.Email).IsUnique();
 

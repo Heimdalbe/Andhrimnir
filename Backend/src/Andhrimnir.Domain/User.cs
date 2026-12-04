@@ -15,9 +15,9 @@ public sealed class User
         ArgumentException.ThrowIfNullOrWhiteSpace(firstName);
         ArgumentException.ThrowIfNullOrWhiteSpace(lastName);
 
-        FirstName = firstName.Trim().ToLowerInvariant();
-        LastName = lastName.Trim().ToLowerInvariant();
-        Nickname = string.IsNullOrWhiteSpace(nickname) ? FirstName : nickname.Trim().ToLowerInvariant();
+        FirstName = firstName.Trim();
+        LastName = lastName.Trim();
+        Nickname = string.IsNullOrWhiteSpace(nickname) ? FirstName : nickname.Trim();
         Email = string.IsNullOrWhiteSpace(email) ? null : email.Trim();
         AddRole(role);
     }
@@ -34,7 +34,7 @@ public sealed class User
     public bool IsActive { get; set; } = true;
     public IReadOnlyCollection<UserRoleAssignment> Roles => _roles;
     public string DisplayName =>
-        $"{CultureInfo.InvariantCulture.TextInfo.ToTitleCase(FirstName)} {StringInfo.GetNextTextElement(LastName).ToUpperInvariant()}.";
+        $"{FirstName} {StringInfo.GetNextTextElement(LastName).ToUpperInvariant()}.";
 
     public void AddRole(UserRole role)
     {
