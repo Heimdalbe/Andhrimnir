@@ -11,6 +11,7 @@
 # EF Core migrations (lokaal gegenereerd, niet gedeeld via Git)
 # ---------------------------------------------------------------
 Migrations/
+/Backend/**/App_Data/
 
 # ---------------------------------------------------------------
 # IDE / editor
