@@ -3,6 +3,7 @@ using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using ImageMagick;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Net.Http.Headers;
 
 namespace Andhrimnir.Server;
 
@@ -28,7 +29,10 @@ internal static class MenuPhotoEndpoints
     public static async Task<IResult> SavePhoto(
         int id, HttpRequest request, AndhrimnirDbContext db, MenuPhotos photos, CancellationToken ct)
     {
-        var format = request.ContentType switch
+        if (!MediaTypeHeaderValue.TryParse(request.ContentType, out var contentType))
+            return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
+
+        var format = contentType.MediaType.Value?.ToLowerInvariant() switch
         {
             "image/jpeg" => MagickFormat.Jpeg,
             "image/png" => MagickFormat.Png,
