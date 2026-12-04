@@ -1,1 +1,13 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Montserrat Variable", sans-serif;
+  --color-ink: #162019;
+  --color-secondary: #4c5850;
+  --color-primary: #106735;
+  --color-inverse: #111a14;
+  --color-accent: #4fd849;
+  --color-field: #59675e;
+  --color-outline: #ced5cf;
+  --color-danger: #b32636;
+}
