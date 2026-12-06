@@ -1,22 +1,33 @@
+using System.Net;
 using Microsoft.Extensions.Caching.Memory;
 
 namespace Andhrimnir.Server;
 
-internal sealed class LoginAttempts(IMemoryCache cache, TimeProvider clock)
+internal sealed class LoginAttempts(TimeProvider clock) : IDisposable
 {
+    private const int MaxTrackedAddresses = 4096;
+    private readonly MemoryCache _windows = new(new MemoryCacheOptions { SizeLimit = MaxTrackedAddresses });
     private readonly object _cacheLock = new();
 
     public async Task<IResult> CheckAsync(HttpContext context, Func<Task<IResult>> authenticate)
     {
-        var address = context.Connection.RemoteIpAddress?.MapToIPv6();
+        var address = context.Connection.RemoteIpAddress?.MapToIPv6() ?? IPAddress.IPv6None;
         AttemptWindow window;
         lock (_cacheLock)
         {
-            window = cache.GetOrCreate((typeof(LoginAttempts), address), entry =>
+            if (!_windows.TryGetValue<AttemptWindow>(address, out var cachedWindow))
             {
-                entry.SlidingExpiration = TimeSpan.FromMinutes(10);
-                return new AttemptWindow();
-            })!;
+                _windows.Set(address, new AttemptWindow(), new MemoryCacheEntryOptions
+                {
+                    Size = 1,
+                    Priority = CacheItemPriority.NeverRemove,
+                    SlidingExpiration = TimeSpan.FromMinutes(10)
+                });
+                if (!_windows.TryGetValue(address, out cachedWindow))
+                    return RetryAfter(context, 30);
+            }
+
+            window = cachedWindow!;
         }
 
         if (!await window.Gate.WaitAsync(0, context.RequestAborted))
@@ -51,6 +62,8 @@ internal sealed class LoginAttempts(IMemoryCache cache, TimeProvider clock)
             window.Gate.Release();
         }
     }
+
+    public void Dispose() => _windows.Dispose();
 
     private static IResult RetryAfter(HttpContext context, int seconds)
     {
