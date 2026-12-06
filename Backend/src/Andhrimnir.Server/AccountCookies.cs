@@ -13,18 +13,18 @@ internal static class AccountCookies
     private const string PasswordSetup = "PasswordSetup";
     private const string StampClaim = "security_stamp";
 
-    public static void AddAccountCookies(this WebApplicationBuilder builder)
+    public static void AddAccountCookies(this AuthenticationBuilder authentication,
+        IConfiguration configuration, IWebHostEnvironment environment)
     {
-        var sessionHours = builder.Configuration.GetValue("Authentication:SessionHours", 24);
+        var sessionHours = configuration.GetValue("Authentication:SessionHours", 24);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sessionHours);
-        var securePolicy = builder.Environment.IsDevelopment()
+        var securePolicy = environment.IsDevelopment()
             ? CookieSecurePolicy.SameAsRequest
             : CookieSecurePolicy.Always;
 
-        builder.Services.AddAuthentication(Session)
+        authentication
             .AddCookie(Session, options => Configure(options, "Andhrimnir.Session", TimeSpan.FromHours(sessionHours), securePolicy))
             .AddCookie(PasswordSetup, options => Configure(options, "Andhrimnir.PasswordSetup", TimeSpan.FromMinutes(10), securePolicy));
-        builder.Services.AddAuthorization();
     }
 
     public static async Task<AuthenticateResult> AuthenticateAccountAsync(HttpContext context)

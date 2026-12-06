@@ -2,10 +2,19 @@ using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using Andhrimnir.Server;
 using Andhrimnir.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginAttempts>();
+
+var allowedOrigins = builder.Configuration.GetSection("Authentication:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
 var connectionString = DatabaseConfiguration.LoadConnectionString(builder.Environment.ContentRootPath);
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("DB_CONNECTION is not configured.");
@@ -14,14 +23,9 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
-builder.Services.AddMemoryCache();
-builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddSingleton<LoginAttempts>();
-builder.AddAccountCookies();
-
-var allowedOrigins = builder.Configuration.GetSection("Authentication:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddAccountCookies(builder.Configuration, builder.Environment);
+builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
