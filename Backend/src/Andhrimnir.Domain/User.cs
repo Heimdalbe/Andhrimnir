@@ -30,6 +30,8 @@ public sealed class User
     public int? HeimdalId { get; set; }
     public ulong? DiscordId { get; set; }
     public string PasswordHash { get; private set; } = null!;
+    public bool RequiresPasswordChange { get; private set; } = true;
+    public Guid SecurityStamp { get; private set; }
     public int Wallet { get; set; }
     public bool IsActive { get; set; } = true;
     public IReadOnlyCollection<UserRoleAssignment> Roles => _roles;
@@ -47,16 +49,18 @@ public sealed class User
         string? nickname, string? email, Func<User, string, string> hashPassword)
     {
         var user = new User(firstName, lastName, role, nickname, email);
-        user.ChangePassword(password, hashPassword);
+        user.ChangePassword(password, hashPassword, requiresPasswordChange: true);
         return user;
     }
 
-    internal void ChangePassword(string password, Func<User, string, string> hashPassword)
+    internal void ChangePassword(string password, Func<User, string, string> hashPassword, bool requiresPasswordChange)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(password);
 
         var passwordHash = hashPassword(this, password);
         ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
         PasswordHash = passwordHash;
+        RequiresPasswordChange = requiresPasswordChange;
+        SecurityStamp = Guid.NewGuid();
     }
 }

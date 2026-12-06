@@ -2,7 +2,6 @@ using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using Andhrimnir.Server;
 using Andhrimnir.Services;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,21 +14,14 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
-builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Events.OnRedirectToLogin = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
-        options.Events.OnRedirectToAccessDenied = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        };
-    });
-builder.Services.AddAuthorization();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginAttempts>();
+builder.AddAccountCookies();
+
+var allowedOrigins = builder.Configuration.GetSection("Authentication:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
 var app = builder.Build();
 
@@ -42,6 +34,11 @@ await using (var scope = app.Services.CreateAsyncScope())
     await database.MigrateAsync();
 }
 
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAccountEndpoints();
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 
