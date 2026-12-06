@@ -22,10 +22,11 @@ internal static class CustomerAccountEndpoints
         AndhrimnirDbContext db, UserPasswords passwords, CancellationToken cancellationToken)
     {
         var email = input.Email?.Trim();
+        var nickname = input.Nickname?.Trim();
         var errors = new Dictionary<string, string[]>();
         ValidateName(input.FirstName, "firstName", "voornaam", errors);
         ValidateName(input.LastName, "lastName", "achternaam", errors);
-        ValidateName(input.Nickname, "nickname", "nickname", errors);
+        ValidateName(nickname, "nickname", "nickname", errors);
         if (email is null || email.Length > 255 || !MailAddress.TryCreate(email, out var address) || address.Address != email)
             errors["email"] = ["Geef een geldig e-mailadres op."];
         if (errors.Count != 0)
@@ -36,8 +37,11 @@ internal static class CustomerAccountEndpoints
             if (await db.Users.AnyAsync(user => user.Email == email, cancellationToken))
                 return EmailInUse();
 
+            if (await db.Users.AnyAsync(user => user.Nickname == nickname, cancellationToken))
+                return Results.Conflict("Deze nickname is al in gebruik.");
+
             var code = await AccountCodeIssuance.GenerateAsync(db, passwords, cancellationToken);
-            var user = passwords.CreateUser(input.FirstName!, input.LastName!, UserRole.Klant, code, input.Nickname, email);
+            var user = passwords.CreateUser(input.FirstName!, input.LastName!, UserRole.Klant, code, nickname, email);
             db.Users.Add(user);
             try
             {
