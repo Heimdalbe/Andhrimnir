@@ -10,14 +10,22 @@ public enum WalletTransactionType
     Uitbetaling
 }
 
+public enum WalletPaymentMethod
+{
+    Cash,
+    Kaart
+}
+
 public sealed class WalletTransaction
 {
+    public const int MaxReasonLength = 255;
+
     private WalletTransaction()
     {
     }
 
     public WalletTransaction(int userId, int amountCoins, WalletTransactionType type, DateTimeOffset occurredAt,
-        int? performedByUserId = null, long? orderId = null)
+        int? performedByUserId = null, long? orderId = null, WalletPaymentMethod? paymentMethod = null, string? reason = null)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(userId);
         if (performedByUserId is <= 0)
@@ -40,12 +48,22 @@ public sealed class WalletTransaction
         if (!validAmount)
             throw new ArgumentOutOfRangeException(nameof(amountCoins));
 
+        if (paymentMethod is { } method && !Enum.IsDefined(method) ||
+            type == WalletTransactionType.Opladen && paymentMethod is null)
+            throw new ArgumentException("A top-up requires a valid payment method.", nameof(paymentMethod));
+
+        reason = reason?.Trim();
+        if (type == WalletTransactionType.Correctie && string.IsNullOrEmpty(reason) || reason?.Length > MaxReasonLength)
+            throw new ArgumentException($"A correction requires a reason of at most {MaxReasonLength} characters.", nameof(reason));
+
         UserId = userId;
         AmountCoins = amountCoins;
         Type = type;
         OccurredAt = occurredAt.ToUniversalTime();
         PerformedByUserId = performedByUserId;
         OrderId = orderId;
+        PaymentMethod = paymentMethod;
+        Reason = reason;
     }
 
     public long Id { get; private set; }
@@ -55,4 +73,6 @@ public sealed class WalletTransaction
     public DateTimeOffset OccurredAt { get; private set; }
     public int? PerformedByUserId { get; private set; }
     public long? OrderId { get; private set; }
+    public WalletPaymentMethod? PaymentMethod { get; private set; }
+    public string? Reason { get; private set; }
 }
