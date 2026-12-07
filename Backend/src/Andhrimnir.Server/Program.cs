@@ -44,8 +44,8 @@ await using (var scope = app.Services.CreateAsyncScope())
     await scope.ServiceProvider.GetRequiredService<WalletLedger>().BackfillOpeningBalancesAsync();
 }
 
-app.MapWalletEndpoints();
 app.MapGet("/", () => "Hello World!");
+app.MapWalletEndpoints();
 app.MapEventEndpoints();
 
 app.Run();

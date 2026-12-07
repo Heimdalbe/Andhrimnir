@@ -6,22 +6,10 @@ namespace Andhrimnir.Persistence;
 
 public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> options) : DbContext(options)
 {
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
     public DbSet<User> Users => Set<User>();
     public DbSet<EventSettings> EventSettings => Set<EventSettings>();
     public DbSet<Device> Devices => Set<Device>();
-    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
-
-    public override int SaveChanges(bool acceptAllChangesOnSuccess)
-    {
-        EnsureLedgerWritesUseWalletLedger();
-        return base.SaveChanges(acceptAllChangesOnSuccess);
-    }
-
-    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
-    {
-        EnsureLedgerWritesUseWalletLedger();
-        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
-    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -65,6 +53,18 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.UserId).OnDelete(DeleteBehavior.Restrict);
         ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.PerformedByUserId).OnDelete(DeleteBehavior.Restrict);
         ledger.HasIndex(entry => new { entry.UserId, entry.OccurredAt, entry.Id });
+    }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureLedgerWritesUseWalletLedger();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnsureLedgerWritesUseWalletLedger();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
     private void EnsureLedgerWritesUseWalletLedger()
