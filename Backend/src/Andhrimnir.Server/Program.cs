@@ -47,6 +47,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapAccountEndpoints();
+app.MapCustomerAccountEndpoints();
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapMenuEndpoints();
