@@ -21,6 +21,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 
 builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
+builder.Services.AddScoped<WalletLedger>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddScoped<CapacityBookings>();
@@ -40,6 +41,7 @@ await using (var scope = app.Services.CreateAsyncScope())
         throw new InvalidOperationException("No EF migrations found. Generate the initial migration as described in the README.");
 
     await database.MigrateAsync();
+    await scope.ServiceProvider.GetRequiredService<WalletLedger>().BackfillOpeningBalancesAsync();
 }
 
 app.UseCors();
@@ -49,6 +51,7 @@ app.UseAuthorization();
 app.MapAccountEndpoints();
 app.MapCustomerAccountEndpoints();
 app.MapGet("/", () => "Hello World!");
+app.MapWalletEndpoints();
 app.MapEventEndpoints();
 app.MapMenuEndpoints();
 app.MapCapacityEndpoints();
