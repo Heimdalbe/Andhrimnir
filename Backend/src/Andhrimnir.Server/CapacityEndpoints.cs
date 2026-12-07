@@ -54,6 +54,7 @@ internal static class CapacityEndpoints
             SlotPlanError.LineTooLarge => "Deze bestellijn past niet in één slot. Verlaag het aantal.",
             SlotPlanError.InvalidDesiredSlot => "Kies een geldig tijdslot na de minimale voorbereidingstijd.",
             SlotPlanError.InvalidLines => "Kies minstens één product met een positief aantal.",
+            SlotPlanError.SearchLimitReached => "Deze combinatie kon niet automatisch worden ingedeeld. Probeer minder bestellijnen of kies een ander tijdslot.",
             _ => "Er is onvoldoende vrije capaciteit. Kies een ander tijdslot of verlaag het aantal."
         };
         var detail = new { Error = error.ToString(), Message = message, plan.LineNumber };

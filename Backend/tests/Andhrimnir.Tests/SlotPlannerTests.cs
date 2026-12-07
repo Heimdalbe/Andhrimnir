@@ -51,6 +51,31 @@ public sealed class SlotPlannerTests
     }
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void TriesAnotherPackingWhenTheGreedyPlanNeedsAnExtraSlot(int availableSlots)
+    {
+        var settings = EventSettings();
+        settings.WarmOrderingEndsAt = FirstSlot.AddMinutes(15 * availableSlots);
+        var lines = new SlotPlanLine[] { new(1, 1), new(1, 1), new(2, 1), new(2, 1), new(2, 1), new(2, 1) };
+        var items = new Dictionary<int, MenuItem>
+        {
+            [1] = new() { Name = "Pizza", DeviceId = 1, PlacesRequired = 3, PreparationMinutes = 15 },
+            [2] = new() { Name = "Snack", DeviceId = 1, PlacesRequired = 2, PreparationMinutes = 15 }
+        };
+        var devices = new Dictionary<int, Device> { [1] = new() { Name = "Oven", Count = 1, PlacesPerDevice = 7 } };
+
+        var result = SlotPlanner.Plan(settings, lines, items, devices,
+            new Dictionary<(DateTimeOffset, int), int>(), Now);
+
+        Assert.Null(result.Error);
+        Assert.Equal(lines.Length, result.Lines.Count);
+        var slots = result.Lines.GroupBy(line => line.SlotStart).OrderBy(slot => slot.Key).ToArray();
+        Assert.Equal(new DateTimeOffset?[] { FirstSlot, FirstSlot.AddMinutes(15) }, slots.Select(slot => slot.Key));
+        Assert.All(slots, slot => Assert.Equal(105, slot.Sum(line => line.PlaceMinutes)));
+    }
+
+    [Theory]
     [InlineData(13)]
     [InlineData(int.MaxValue)]
     public void RejectsALineLargerThanAnEmptySlot(int quantity)
