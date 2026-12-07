@@ -16,6 +16,7 @@ builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
+builder.Services.AddScoped<CapacityBookings>();
 builder.Services.AddSingleton<MenuPhotos>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>()));
@@ -49,5 +50,6 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapMenuEndpoints();
+app.MapCapacityEndpoints();
 
 app.Run();
