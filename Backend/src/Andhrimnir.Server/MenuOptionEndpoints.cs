@@ -127,7 +127,10 @@ internal static class MenuOptionEndpoints
         if (options.Count != optionIds.Length)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["optionIds"] = ["Kies bestaande opties."] });
 
-        var group = groupId is null && await db.MenuItems.AnyAsync(item => item.Id == itemId, ct)
+        if (groupId is null && !await db.MenuItems.AnyAsync(item => item.Id == itemId, ct))
+            return Results.NotFound();
+
+        var group = groupId is null
             ? new MenuOptionGroup { MenuItemId = itemId, Name = input.Name!.Trim() }
             : await Groups(db, itemId).Include(group => group.Options).SingleOrDefaultAsync(group => group.Id == groupId, ct);
         if (group is null)

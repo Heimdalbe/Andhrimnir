@@ -58,9 +58,10 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
 
         var optionGroups = modelBuilder.Entity<MenuOptionGroup>();
         optionGroups.Property(group => group.Name).HasMaxLength(255);
-        optionGroups.HasMany(group => group.Options).WithMany().UsingEntity(
-            join => join.HasOne<MenuOption>().WithMany().OnDelete(DeleteBehavior.Restrict),
-            join => join.HasOne<MenuOptionGroup>().WithMany());
+        optionGroups.HasMany(group => group.Options).WithMany().UsingEntity<Dictionary<string, object>>(
+            "MenuOptionGroupChoices",
+            join => join.HasOne<MenuOption>().WithMany().HasForeignKey("MenuOptionId").OnDelete(DeleteBehavior.Restrict),
+            join => join.HasOne<MenuOptionGroup>().WithMany().HasForeignKey("MenuOptionGroupId"));
 
         var allergens = modelBuilder.Entity<MenuItemAllergen>();
         allergens.ToTable("MenuItemAllergens");
