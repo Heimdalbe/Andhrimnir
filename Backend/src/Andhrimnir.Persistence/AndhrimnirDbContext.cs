@@ -77,6 +77,8 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
 
         var ledger = modelBuilder.Entity<WalletTransaction>();
         ledger.Property(entry => entry.Type).HasConversion<string>().HasMaxLength(20);
+        ledger.Property(entry => entry.PaymentMethod).HasConversion<string>().HasMaxLength(8);
+        ledger.Property(entry => entry.Reason).HasMaxLength(WalletTransaction.MaxReasonLength);
         ledger.Property(entry => entry.OccurredAt).HasConversion(utc).HasColumnType("datetime(6)");
         ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.UserId).OnDelete(DeleteBehavior.Restrict);
         ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.PerformedByUserId).OnDelete(DeleteBehavior.Restrict);

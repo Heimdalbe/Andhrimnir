@@ -76,9 +76,9 @@ public sealed class WalletLedger(AndhrimnirDbContext db)
         await InsertMissingOpeningBalancesAsync(entry.UserId, entry.AmountCoins, entry.OccurredAt.UtcDateTime,
             cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO WalletTransactions (UserId, AmountCoins, Type, OccurredAt, PerformedByUserId, OrderId)
+            INSERT INTO WalletTransactions (UserId, AmountCoins, Type, OccurredAt, PerformedByUserId, OrderId, PaymentMethod, Reason)
             VALUES ({entry.UserId}, {entry.AmountCoins}, {entry.Type.ToString()}, {entry.OccurredAt.UtcDateTime},
-                {entry.PerformedByUserId}, {entry.OrderId})
+                {entry.PerformedByUserId}, {entry.OrderId}, {entry.PaymentMethod?.ToString()}, {entry.Reason})
             """, cancellationToken);
         return WalletPostResult.Posted;
     }
