@@ -30,7 +30,7 @@ public sealed class User
     public int? HeimdalId { get; set; }
     public ulong? DiscordId { get; set; }
     public string PasswordHash { get; private set; } = null!;
-    public int Wallet { get; set; }
+    public int Wallet { get; private set; }
     public bool IsActive { get; set; } = true;
     public IReadOnlyCollection<UserRoleAssignment> Roles => _roles;
     public string DisplayName =>

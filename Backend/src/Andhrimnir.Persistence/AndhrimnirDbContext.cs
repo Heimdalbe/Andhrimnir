@@ -9,6 +9,19 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
     public DbSet<User> Users => Set<User>();
     public DbSet<EventSettings> EventSettings => Set<EventSettings>();
     public DbSet<Device> Devices => Set<Device>();
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        EnsureLedgerWritesUseWalletLedger();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        EnsureLedgerWritesUseWalletLedger();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -29,6 +42,7 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
 
         const string caseInsensitiveCollation = "utf8mb4_0900_as_ci";
         var users = modelBuilder.Entity<User>();
+        users.ToTable(table => table.HasCheckConstraint("CK_Users_Wallet_NonNegative", "Wallet >= 0"));
         users.Property(user => user.FirstName).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
         users.Property(user => user.LastName).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
         users.Property(user => user.Nickname).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
@@ -44,5 +58,23 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         roles.ToTable("UserRoles");
         roles.HasKey(assignment => new { assignment.UserId, assignment.Role });
         roles.Property(assignment => assignment.Role).HasConversion<string>().HasMaxLength(16);
+
+        var ledger = modelBuilder.Entity<WalletTransaction>();
+        ledger.Property(entry => entry.Type).HasConversion<string>().HasMaxLength(20);
+        ledger.Property(entry => entry.OccurredAt).HasConversion(utc).HasColumnType("datetime(6)");
+        ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.UserId).OnDelete(DeleteBehavior.Restrict);
+        ledger.HasOne<User>().WithMany().HasForeignKey(entry => entry.PerformedByUserId).OnDelete(DeleteBehavior.Restrict);
+        ledger.HasIndex(entry => new { entry.UserId, entry.OccurredAt, entry.Id });
+    }
+
+    private void EnsureLedgerWritesUseWalletLedger()
+    {
+        if (ChangeTracker.Entries<WalletTransaction>().Any(entry =>
+                entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted) ||
+            ChangeTracker.Entries<User>().Any(entry => entry.Property(user => user.Wallet).IsModified ||
+                entry.State == EntityState.Added && entry.Entity.Wallet != 0))
+        {
+            throw new InvalidOperationException("Use WalletLedger to append transactions and change balances.");
+        }
     }
 }
