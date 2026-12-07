@@ -53,14 +53,7 @@ public sealed class WalletLedger(AndhrimnirDbContext db)
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancellationToken);
         await db.Database.SqlQueryRaw<int>("SELECT Id AS Value FROM Users WHERE Wallet > 0 ORDER BY Id FOR UPDATE")
             .ToListAsync(cancellationToken);
-        await db.Database.ExecuteSqlInterpolatedAsync($"""
-            INSERT INTO WalletTransactions (UserId, AmountCoins, Type, OccurredAt)
-            SELECT users.Id, users.Wallet, {nameof(WalletTransactionType.Startkrediet)}, {DateTime.UtcNow}
-            FROM Users AS users
-            WHERE users.Wallet > 0 AND NOT EXISTS (
-                SELECT 1 FROM WalletTransactions AS entries WHERE entries.UserId = users.Id
-            )
-            """, cancellationToken);
+        await InsertMissingOpeningBalancesAsync(null, 0, DateTime.UtcNow, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
     }
 
@@ -80,6 +73,8 @@ public sealed class WalletLedger(AndhrimnirDbContext db)
             return entry.AmountCoins < 0 ? WalletPostResult.InsufficientBalance : WalletPostResult.BalanceLimitExceeded;
         }
 
+        await InsertMissingOpeningBalancesAsync(entry.UserId, entry.AmountCoins, entry.OccurredAt.UtcDateTime,
+            cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO WalletTransactions (UserId, AmountCoins, Type, OccurredAt, PerformedByUserId, OrderId)
             VALUES ({entry.UserId}, {entry.AmountCoins}, {entry.Type.ToString()}, {entry.OccurredAt.UtcDateTime},
@@ -87,6 +82,19 @@ public sealed class WalletLedger(AndhrimnirDbContext db)
             """, cancellationToken);
         return WalletPostResult.Posted;
     }
+
+    private Task InsertMissingOpeningBalancesAsync(int? userId, int pendingAmount, DateTime occurredAt,
+        CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO WalletTransactions (UserId, AmountCoins, Type, OccurredAt)
+            SELECT users.Id, users.Wallet - {pendingAmount}, {nameof(WalletTransactionType.Startkrediet)}, {occurredAt}
+            FROM Users AS users
+            WHERE ({userId} IS NULL OR users.Id = {userId})
+                AND users.Wallet - {pendingAmount} > 0
+                AND NOT EXISTS (
+                    SELECT 1 FROM WalletTransactions AS entries WHERE entries.UserId = users.Id FOR SHARE
+                )
+            """, cancellationToken);
 }
 
 public sealed record WalletSnapshot(int BalanceCoins, IReadOnlyList<WalletTransaction> Transactions);
