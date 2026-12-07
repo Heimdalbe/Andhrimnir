@@ -16,8 +16,36 @@ public sealed class MenuItem
     public bool IsPaused { get; set; }
     public bool IsActive { get; set; } = true;
     public List<MenuItemAllergen> Allergens { get; } = [];
+    public List<MenuOptionGroup> OptionGroups { get; } = [];
     public int CurrentStock => StockOnHand ?? InitialStock;
     public bool IsSoldOut => CurrentStock == 0;
+
+    public decimal? PriceWithOptions(IEnumerable<MenuOptionSelection> selections)
+    {
+        var price = Price;
+        var quantities = new Dictionary<int, int>();
+        foreach (var selectionGroup in selections.GroupBy(selection => selection.GroupId))
+        {
+            var group = OptionGroups.Find(group => group.Id == selectionGroup.Key);
+            var optionIds = selectionGroup.Select(selection => selection.OptionId).ToArray();
+            if (group is null || optionIds.Length > group.MaxSelections ||
+                optionIds.Distinct().Count() != optionIds.Length)
+                return null;
+
+            foreach (var optionId in optionIds)
+            {
+                var option = group.Options.Find(option => option.Id == optionId);
+                var quantity = quantities.GetValueOrDefault(optionId) + 1;
+                if (option is null || option.StockOnHand < quantity)
+                    return null;
+
+                quantities[optionId] = quantity;
+                price += option.Surcharge;
+            }
+        }
+
+        return price;
+    }
 
     public void SetAllergens(IEnumerable<Allergen> allergens)
     {
