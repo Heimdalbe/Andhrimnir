@@ -54,7 +54,8 @@ public static class SlotPlanner
             return new([], SlotPlanError.InvalidDesiredSlot);
 
         var slots = CapacitySlot.FromEarliest(settings, desiredSlotStart ?? earliest);
-        var totals = warm.GroupBy(line => line.DeviceId)
+        var byDevice = warm.GroupBy(line => line.DeviceId).ToArray();
+        var totals = byDevice
             .ToDictionary(group => group.Key, group => group.Sum(line => (long)line.Demand));
         if (totals.All(total => total.Value <= capacities[total.Key]))
         {
@@ -69,24 +70,21 @@ public static class SlotPlanner
             }
         }
 
-        var remaining = warm.OrderByDescending(line => line.Demand).ToList();
-        foreach (var slot in slots)
+        var checksLeft = SlotPacking.SearchLimit;
+        foreach (var group in byDevice)
         {
-            var available = capacities.Keys.ToDictionary(deviceId => deviceId, deviceId => Available(slot, deviceId));
-            remaining.RemoveAll(line =>
-            {
-                if (line.Demand > available[line.DeviceId])
-                    return false;
+            var deviceLines = group.OrderByDescending(line => line.Demand).ToArray();
+            var demands = deviceLines.Select(line => line.Demand).ToArray();
+            var availability = slots.Select(slot => (slot, Available(slot, group.Key)));
+            var assignment = SlotPacking.Find(demands, availability, ref checksLeft);
+            if (assignment is null)
+                return new([], checksLeft == 0 ? SlotPlanError.SearchLimitReached : SlotPlanError.NoCapacity);
 
-                available[line.DeviceId] -= line.Demand;
-                Assign(line, slot);
-                return true;
-            });
-            if (remaining.Count == 0)
-                return new(planned);
+            for (var index = 0; index < deviceLines.Length; index++)
+                Assign(deviceLines[index], assignment[index]);
         }
 
-        return new([], SlotPlanError.NoCapacity);
+        return new(planned);
 
         int Available(CapacitySlot slot, int deviceId) =>
             Math.Max(0, capacities[deviceId] - bookings.GetValueOrDefault((slot.StartsAt, deviceId)));
@@ -134,5 +132,6 @@ public enum SlotPlanError
     UnavailableItem,
     LineTooLarge,
     InvalidDesiredSlot,
-    NoCapacity
+    NoCapacity,
+    SearchLimitReached
 }
