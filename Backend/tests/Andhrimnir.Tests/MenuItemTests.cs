@@ -5,6 +5,17 @@ namespace Andhrimnir.Tests;
 
 public sealed class MenuItemTests
 {
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(10, false)]
+    public void NewItemsUseInitialStock(int initialStock, bool isSoldOut)
+    {
+        var item = new MenuItem { Name = "Pizza", InitialStock = initialStock, IsPaused = true };
+
+        Assert.Equal(initialStock, item.CurrentStock);
+        Assert.Equal(isSoldOut, item.IsSoldOut);
+    }
+
     [Fact]
     public void ReplacingAllergensPreservesUnchangedEntries()
     {
