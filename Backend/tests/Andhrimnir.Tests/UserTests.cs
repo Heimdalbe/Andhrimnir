@@ -75,6 +75,38 @@ public sealed class UserTests
         Assert.Equal(PasswordVerificationResult.Failed, _hasher.VerifyHashedPassword(user, user.PasswordHash, Password));
     }
 
+    [Fact]
+    public void StartPasswordHasToBeChangedBeforeNormalUse()
+    {
+        var user = Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, Password);
+        var originalStamp = user.SecurityStamp;
+
+        Assert.True(user.RequiresPasswordChange);
+        Assert.True(Passwords.VerifyPassword(user, Password));
+        Assert.False(Passwords.VerifyPassword(user, Password.ToLowerInvariant()));
+
+        Passwords.SetPassword(user, "new test password");
+
+        Assert.False(user.RequiresPasswordChange);
+        Assert.NotEqual(originalStamp, user.SecurityStamp);
+        Assert.False(Passwords.VerifyPassword(user, Password));
+        Assert.True(Passwords.VerifyPassword(user, "new test password"));
+    }
+
+    [Fact]
+    public void IssuingAnotherStartPasswordInvalidatesPreviousCredentials()
+    {
+        var user = Passwords.CreateUser("Sander", "De Smet", UserRole.Klant, Password);
+        Passwords.SetPassword(user, "new test password");
+        var previousStamp = user.SecurityStamp;
+
+        Passwords.SetPassword(user, "NEXTCODE9", requiresPasswordChange: true);
+
+        Assert.True(user.RequiresPasswordChange);
+        Assert.NotEqual(previousStamp, user.SecurityStamp);
+        Assert.False(Passwords.VerifyPassword(user, "new test password"));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData(" ")]

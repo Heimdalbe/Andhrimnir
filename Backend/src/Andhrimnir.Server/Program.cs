@@ -8,6 +8,13 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<LoginAttempts>();
+
+var allowedOrigins = builder.Configuration.GetSection("Authentication:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
+    policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
+
 var connectionString = DatabaseConfiguration.LoadConnectionString(builder.Environment.ContentRootPath);
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("DB_CONNECTION is not configured.");
@@ -21,19 +28,7 @@ builder.Services.AddSingleton<MenuPhotos>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>()));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
-    .AddCookie(options =>
-    {
-        options.Events.OnRedirectToLogin = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            return Task.CompletedTask;
-        };
-        options.Events.OnRedirectToAccessDenied = context =>
-        {
-            context.Response.StatusCode = StatusCodes.Status403Forbidden;
-            return Task.CompletedTask;
-        };
-    });
+    .AddAccountCookies(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
 
 var app = builder.Build();
@@ -47,6 +42,11 @@ await using (var scope = app.Services.CreateAsyncScope())
     await database.MigrateAsync();
 }
 
+app.UseCors();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapAccountEndpoints();
 app.MapGet("/", () => "Hello World!");
 app.MapEventEndpoints();
 app.MapMenuEndpoints();

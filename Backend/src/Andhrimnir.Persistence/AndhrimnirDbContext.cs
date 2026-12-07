@@ -60,6 +60,8 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         users.Property(user => user.Nickname).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
         users.Property(user => user.Email).HasMaxLength(255).UseCollation(caseInsensitiveCollation);
         users.Property(user => user.PasswordHash).HasMaxLength(255);
+        users.Property(user => user.RequiresPasswordChange).HasDefaultValue(true);
+        users.Property(user => user.SecurityStamp).IsConcurrencyToken();
         users.HasIndex(user => user.Email).IsUnique();
 
         users.HasMany(user => user.Roles)
