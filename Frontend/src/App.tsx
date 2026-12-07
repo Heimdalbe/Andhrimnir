@@ -1,4 +1,4 @@
-import heimdalBanner from './assets/heimdal-banner-white.png'
+import heimdalBanner from './assets/heimdal-banner-white.webp'
 import TableNumberPage from './features/table-number/TableNumberPage'
 
 function App() {
