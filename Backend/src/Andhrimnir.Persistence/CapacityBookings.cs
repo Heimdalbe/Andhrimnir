@@ -5,6 +5,24 @@ namespace Andhrimnir.Persistence;
 
 public sealed class CapacityBookings(AndhrimnirDbContext db)
 {
+    public async Task<SlotPlanResult> PlanAsync(IReadOnlyList<SlotPlanLine> lines, DateTimeOffset now,
+        DateTimeOffset? desiredSlotStart, CancellationToken ct = default)
+    {
+        var settings = await db.EventSettings.AsNoTracking().SingleAsync(ct);
+        var itemIds = lines.Select(line => line.MenuItemId).Distinct().ToArray();
+        var items = await db.MenuItems.AsNoTracking().Where(item => itemIds.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, ct);
+        var deviceIds = items.Values.Where(item => item.DeviceId.HasValue)
+            .Select(item => item.DeviceId!.Value).Distinct().ToArray();
+        var devices = await db.Devices.AsNoTracking().Where(device => deviceIds.Contains(device.Id))
+            .ToDictionaryAsync(device => device.Id, ct);
+        var bookings = await db.SlotBookings.AsNoTracking().Where(booking => deviceIds.Contains(booking.DeviceId) &&
+                booking.SlotStart >= now && booking.SlotStart < settings.WarmOrderingEndsAt)
+            .ToDictionaryAsync(booking => (booking.SlotStart, booking.DeviceId), booking => booking.BookedPlaceMinutes, ct);
+
+        return SlotPlanner.Plan(settings, lines, items, devices, bookings, now, desiredSlotStart);
+    }
+
     public async Task<SlotCapacity?> GetSlotAsync(DateTimeOffset startsAt, CancellationToken ct = default)
     {
         var settings = await db.EventSettings.AsNoTracking().SingleAsync(ct);
