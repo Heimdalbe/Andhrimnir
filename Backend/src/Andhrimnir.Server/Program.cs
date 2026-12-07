@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
 using Andhrimnir.Server;
+using Andhrimnir.Server.Realtime;
 using Andhrimnir.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
@@ -26,6 +27,9 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddScoped<CapacityBookings>();
 builder.Services.AddSingleton<MenuPhotos>();
+builder.Services.AddScoped<MenuStock>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<MenuUpdates>();
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>()));
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)

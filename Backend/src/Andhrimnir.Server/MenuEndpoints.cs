@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
+using Andhrimnir.Server.Realtime;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 
@@ -9,12 +10,14 @@ namespace Andhrimnir.Server;
 internal static class MenuEndpoints
 {
     private static readonly string[] ManagementRoles = [nameof(UserRole.Keuken), nameof(UserRole.Beheer)];
+    private static readonly string[] MenuRoles = [nameof(UserRole.Klant), .. ManagementRoles];
 
     public static void MapMenuEndpoints(this WebApplication app)
     {
         var menu = app.MapGroup("/api/menu").RequireAuthorization(policy =>
-            policy.RequireRole([nameof(UserRole.Klant), .. ManagementRoles]));
+            policy.RequireRole(MenuRoles));
         var management = menu.MapGroup("").RequireAuthorization(policy => policy.RequireRole(ManagementRoles));
+        app.MapHub<MenuUpdatesHub>("/hubs/menu-updates").RequireAuthorization(policy => policy.RequireRole(MenuRoles));
 
         menu.MapGet("", GetMenu);
         menu.MapGet("/categories/{id:int}", GetCategory);
@@ -25,9 +28,12 @@ internal static class MenuEndpoints
             SaveCategory(null, input, db, ct));
         management.MapPut("/categories/{id:int}", SaveCategory);
         management.MapDelete("/categories/{id:int}", DeleteCategory);
-        management.MapPost("/items", (MenuItemInput input, AndhrimnirDbContext db, CancellationToken ct) =>
-            SaveItem(null, input, db, ct));
+        management.MapPost("/items", (MenuItemInput input, AndhrimnirDbContext db, MenuUpdates updates, CancellationToken ct) =>
+            SaveItem(null, input, db, updates, ct));
         management.MapPut("/items/{id:int}", SaveItem);
+        management.MapPut("/items/{id:int}/pause", SetPause);
+        management.MapPost("/items/{id:int}/restock", Restock)
+            .RequireAuthorization(policy => policy.RequireRole(nameof(UserRole.Beheer)));
         management.MapDelete("/items/{id:int}", MenuPhotoEndpoints.DeleteItem);
         menu.MapGet("/items/{id:int}/photo", MenuPhotoEndpoints.GetPhoto);
         management.MapPut("/items/{id:int}/photo", MenuPhotoEndpoints.SavePhoto);
@@ -109,7 +115,8 @@ internal static class MenuEndpoints
         }
     }
 
-    private static async Task<IResult> SaveItem(int? id, MenuItemInput input, AndhrimnirDbContext db, CancellationToken ct)
+    private static async Task<IResult> SaveItem(
+        int? id, MenuItemInput input, AndhrimnirDbContext db, MenuUpdates updates, CancellationToken ct)
     {
         var item = id is null
             ? new MenuItem { Name = string.Empty }
@@ -134,10 +141,46 @@ internal static class MenuEndpoints
         if (id is null)
             db.MenuItems.Add(item);
         await db.SaveChangesAsync(ct);
+        await updates.PublishAsync();
 
         return id is null
             ? Results.Created($"/api/menu/items/{item.Id}", ItemResponse(item))
             : Results.NoContent();
+    }
+
+    private static async Task<IResult> SetPause(
+        int id, MenuPauseInput input, AndhrimnirDbContext db, MenuUpdates updates, CancellationToken ct)
+    {
+        if (input.IsPaused is not { } isPaused)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["isPaused"] = ["Kies pauzeren of hervatten."] });
+
+        var item = await db.MenuItems.FindAsync([id], ct);
+        if (item is null)
+            return Results.NotFound();
+
+        if (item.IsPaused != isPaused)
+        {
+            item.IsPaused = isPaused;
+            await db.SaveChangesAsync(ct);
+            await updates.PublishAsync();
+        }
+
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> Restock(
+        int id, MenuRestockInput input, MenuStock stock, AndhrimnirDbContext db, MenuUpdates updates, CancellationToken ct)
+    {
+        if (input.Quantity < 1)
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["quantity"] = ["Geef een positief aantal op."] });
+
+        if (!await stock.AddAsync(id, input.Quantity, ct))
+            return await db.MenuItems.AnyAsync(item => item.Id == id, ct)
+                ? Results.Conflict("Dit aantal past niet meer in de voorraad.")
+                : Results.NotFound();
+
+        await updates.PublishAsync();
+        return Results.NoContent();
     }
 
     private static async Task<Dictionary<string, string[]>> ValidateItem(
@@ -191,6 +234,7 @@ internal static class MenuEndpoints
     {
         item.Id, item.CategoryId, item.Name, item.Description, item.Price, item.DeviceId,
         item.PreparationMinutes, item.PlacesRequired, item.InitialStock, item.IsActive,
+        item.CurrentStock, item.IsSoldOut, item.IsPaused,
         Allergens = item.Allergens.OrderBy(entry => entry.Allergen).Select(entry => entry.Allergen),
         PhotoUrl = item.PhotoFileName is null ? null : $"/api/menu/items/{item.Id}/photo"
     };

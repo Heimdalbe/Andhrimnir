@@ -12,8 +12,12 @@ public sealed class MenuItem
     public int? PreparationMinutes { get; set; }
     public int? PlacesRequired { get; set; }
     public int InitialStock { get; set; }
+    public int? StockOnHand { get; private set; }
+    public bool IsPaused { get; set; }
     public bool IsActive { get; set; } = true;
     public List<MenuItemAllergen> Allergens { get; } = [];
+    public int CurrentStock => StockOnHand ?? InitialStock;
+    public bool IsSoldOut => CurrentStock == 0;
 
     public void SetAllergens(IEnumerable<Allergen> allergens)
     {
