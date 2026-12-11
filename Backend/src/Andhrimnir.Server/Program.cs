@@ -10,6 +10,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddSingleton<OrderUpdates>();
+
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<LoginAttempts>();
 
@@ -54,6 +56,8 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHub<OrderUpdatesHub>("/hubs/order-updates",
+    options => options.CloseOnAuthenticationExpiration = true);
 app.MapAccountEndpoints();
 app.MapCustomerAccountEndpoints();
 app.MapGet("/", () => "Hello World!");
