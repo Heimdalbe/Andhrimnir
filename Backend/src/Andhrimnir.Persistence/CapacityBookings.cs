@@ -46,17 +46,13 @@ public sealed class CapacityBookings(AndhrimnirDbContext db)
         if (db.Database.CurrentTransaction is null)
             throw new InvalidOperationException("Reserve capacity inside the order confirmation transaction.");
 
-        var schedules = await db.EventSettings.FromSqlRaw("SELECT * FROM EventSettings WHERE Id = 1 FOR SHARE")
-            .AsNoTracking().ToListAsync(ct);
-        var settings = schedules.Single();
+        var settings = await LockScheduleAsync(ct);
         if (CapacitySlot.FromStart(settings, startsAt) is not { } slot ||
             !settings.CanPlaceOrder(now, includesWarmFood: true) ||
             slot.StartsAt - now < settings.MinimumPreparationTime)
             return false;
 
-        var devices = await db.Devices.FromSqlInterpolated($"SELECT * FROM Devices WHERE Id = {deviceId} FOR SHARE")
-            .AsNoTracking().ToListAsync(ct);
-        var device = devices.SingleOrDefault();
+        var device = await LockDeviceAsync(deviceId, ct);
         if (device is null)
             return false;
 
@@ -77,6 +73,14 @@ public sealed class CapacityBookings(AndhrimnirDbContext db)
                 booking => booking.BookedPlaceMinutes + placeMinutes), ct);
         return updated == 1;
     }
+
+    internal async Task<EventSettings> LockScheduleAsync(CancellationToken ct) =>
+        (await db.EventSettings.FromSqlRaw("SELECT * FROM EventSettings WHERE Id = 1 FOR SHARE")
+            .AsNoTracking().ToListAsync(ct)).Single();
+
+    internal async Task<Device?> LockDeviceAsync(int deviceId, CancellationToken ct) =>
+        (await db.Devices.FromSqlInterpolated($"SELECT * FROM Devices WHERE Id = {deviceId} FOR SHARE")
+            .AsNoTracking().ToListAsync(ct)).SingleOrDefault();
 }
 
 public sealed record SlotCapacity(DateTimeOffset StartsAt, DateTimeOffset EndsAt, IReadOnlyList<DeviceCapacity> Devices);

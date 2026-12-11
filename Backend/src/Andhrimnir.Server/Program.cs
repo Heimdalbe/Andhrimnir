@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
+using Andhrimnir.Persistence.Orders;
 using Andhrimnir.Server;
 using Andhrimnir.Server.Realtime;
 using Andhrimnir.Services;
@@ -26,6 +27,7 @@ builder.Services.AddScoped<WalletLedger>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddScoped<CapacityBookings>();
+builder.Services.AddScoped<OrderCheckout>();
 builder.Services.AddSingleton<MenuPhotos>();
 builder.Services.AddScoped<MenuStock>();
 builder.Services.AddSignalR();
@@ -59,5 +61,6 @@ app.MapWalletEndpoints();
 app.MapEventEndpoints();
 app.MapMenuEndpoints();
 app.MapCapacityEndpoints();
+app.MapOrderEndpoints();
 
 app.Run();
