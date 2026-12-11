@@ -84,6 +84,8 @@ internal static partial class OrderEndpoints
             CheckoutError.ItemUnavailable => "Dit product is niet meer beschikbaar in het gevraagde aantal.",
             CheckoutError.OptionsUnavailable => "Een gekozen optie is niet meer beschikbaar.",
             CheckoutError.SlotUnavailable => "Het tijdslot is niet meer beschikbaar. Controleer de nieuwe planning.",
+            CheckoutError.InvalidTotal when result.LineNumber is { } lineNumber =>
+                $"Bestellijn {lineNumber} moet in hele HMDL Coins passen. Pas het aantal of de opties aan.",
             CheckoutError.InvalidTotal => "Het totaal moet in hele HMDL Coins passen. Pas je mandje aan.",
             CheckoutError.PriceChanged => "De prijs is gewijzigd. Controleer het totaal opnieuw.",
             CheckoutError.InsufficientBalance => "Je hebt onvoldoende tegoed. Laad op bij de kassa.",

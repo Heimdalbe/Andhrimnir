@@ -31,11 +31,12 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
                 : new(Error: CheckoutError.ConfirmationKeyReused);
 
         var settings = await capacity.LockScheduleAsync(ct);
-        var now = clock.GetUtcNow();
-        if (!settings.CanPlaceOrder(now))
-            return new(Error: CheckoutError.OrderingClosed);
+        var itemIds = request.Lines.Select(line => line.MenuItemId).Distinct().Order().ToArray();
+        var optionIds = request.Lines.SelectMany(line => line.Options).Select(option => option.OptionId).Distinct().Order().ToArray();
+        await LockMenuRowsAsync("MenuItems", itemIds, ct);
+        if (optionIds.Length > 0)
+            await LockMenuRowsAsync("MenuOptions", optionIds, ct);
 
-        var itemIds = request.Lines.Select(line => line.MenuItemId).Distinct().ToArray();
         var items = await db.MenuItems.AsNoTracking().Where(item => itemIds.Contains(item.Id))
             .Include(item => item.OptionGroups).ThenInclude(group => group.Options).ToDictionaryAsync(item => item.Id, ct);
         var devices = new Dictionary<int, Device>();
@@ -45,6 +46,10 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
                 devices.Add(deviceId, device);
         }
 
+        var now = clock.GetUtcNow();
+        if (!settings.CanPlaceOrder(now))
+            return new(Error: CheckoutError.OrderingClosed);
+
         var lines = new List<ConfirmedOrderLine>();
         foreach (var line in request.Lines)
         {
@@ -53,6 +58,10 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
                 return new(Error: CheckoutError.ItemUnavailable, LineNumber: lineNumber);
             if (item.PriceWithOptions(line.Options) is not { } unitPrice)
                 return new(Error: CheckoutError.OptionsUnavailable, LineNumber: lineNumber);
+
+            var lineTotal = unitPrice * line.Quantity;
+            if (lineTotal != decimal.Truncate(lineTotal) || lineTotal > int.MaxValue)
+                return new(Error: CheckoutError.InvalidTotal, LineNumber: lineNumber);
 
             var pickupAt = now;
             var placeMinutes = 0;
@@ -87,7 +96,7 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
         }
 
         var total = lines.Sum(line => line.UnitPrice * line.Quantity);
-        if (total != decimal.Truncate(total) || total > int.MaxValue)
+        if (total > int.MaxValue)
             return new(Error: CheckoutError.InvalidTotal);
         if (total != request.ExpectedTotalCoins)
             return new(Error: CheckoutError.PriceChanged);
@@ -129,6 +138,14 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
 
         await transaction.CommitAsync(ct);
         return new(order);
+    }
+
+    private Task<List<int>> LockMenuRowsAsync(string table, int[] ids, CancellationToken ct)
+    {
+        var parameters = string.Join(", ", ids.Select((_, index) => "{" + index + "}"));
+        return db.Database.SqlQueryRaw<int>(
+            "SELECT Id AS Value FROM " + table + " WHERE Id IN (" + parameters + ") ORDER BY Id FOR UPDATE",
+            ids.Cast<object>().ToArray()).ToListAsync(ct);
     }
 
     private IQueryable<Order> CustomerOrders(int customerId) => db.Orders.AsNoTracking()
