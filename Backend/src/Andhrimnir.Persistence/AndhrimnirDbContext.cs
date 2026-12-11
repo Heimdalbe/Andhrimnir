@@ -1,4 +1,6 @@
 using Andhrimnir.Domain;
+using Andhrimnir.Domain.Orders;
+using Andhrimnir.Persistence.Orders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -15,9 +17,12 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
     public DbSet<MenuOption> MenuOptions => Set<MenuOption>();
     public DbSet<MenuOptionGroup> MenuOptionGroups => Set<MenuOptionGroup>();
     public DbSet<SlotBooking> SlotBookings => Set<SlotBooking>();
+    public DbSet<Order> Orders => Set<Order>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ConfigureOrders();
+
         var settings = modelBuilder.Entity<EventSettings>();
         settings.ToTable("EventSettings");
         settings.Property(value => value.Id).ValueGeneratedNever();

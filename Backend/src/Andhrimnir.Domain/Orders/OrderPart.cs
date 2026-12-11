@@ -3,6 +3,7 @@ namespace Andhrimnir.Domain.Orders;
 public sealed class OrderPart
 {
     private readonly List<OrderStatusChange> _statusChanges = [];
+    private readonly List<OrderPartOption> _options = [];
 
     private OrderPart()
     {
@@ -15,10 +16,31 @@ public sealed class OrderPart
         RecordStatus(slotStart is null ? OrderStatus.Klaar : OrderStatus.Nieuw, placedAt, customerId);
     }
 
+    internal OrderPart(int sequence, ConfirmedOrderLine line, DateTimeOffset placedAt, int customerId)
+        : this(sequence, line.SlotStart, placedAt, customerId)
+    {
+        MenuItemId = line.MenuItemId;
+        ItemName = line.ItemName;
+        Quantity = line.Quantity;
+        UnitPrice = line.UnitPrice;
+        DeviceId = line.DeviceId;
+        PlaceMinutes = line.PlaceMinutes;
+        PickupAt = line.PickupAt;
+        _options.AddRange(line.Options);
+    }
+
     public long Id { get; private set; }
     public long OrderId { get; private set; }
     public int Sequence { get; private set; }
     public DateTimeOffset? SlotStart { get; private set; }
+    public int? MenuItemId { get; private set; }
+    public string? ItemName { get; private set; }
+    public int Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
+    public int? DeviceId { get; private set; }
+    public int PlaceMinutes { get; private set; }
+    public DateTimeOffset? PickupAt { get; private set; }
+    public IReadOnlyList<OrderPartOption> Options => _options.AsReadOnly();
     public OrderStatus Status { get; private set; }
     public DateTimeOffset StatusChangedAt { get; private set; }
     public int Revision { get; private set; }
@@ -52,6 +74,11 @@ public sealed class OrderPart
         _statusChanges.Add(new OrderStatusChange(Revision, status, changedAt, actorId));
     }
 }
+
+public sealed record ConfirmedOrderLine(int MenuItemId, string ItemName, int Quantity, decimal UnitPrice,
+    int? DeviceId, int PlaceMinutes, DateTimeOffset? SlotStart, DateTimeOffset PickupAt, IReadOnlyList<OrderPartOption> Options);
+
+public sealed record OrderPartOption(int GroupId, int OptionId, string Name, decimal Surcharge);
 
 public sealed class OrderStatusChange
 {
