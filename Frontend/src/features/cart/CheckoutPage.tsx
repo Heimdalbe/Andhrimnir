@@ -11,7 +11,7 @@ type Plan = { lines: Slot[] }
 type Problem = { error?: string; message?: string; newPlan?: Plan; errors?: Record<string, string[]> }
 
 const action = 'min-h-12 cursor-pointer rounded-full bg-primary px-4 font-bold text-white disabled:opacity-50'
-const field = 'w-full rounded-sm border border-field p-3 text-sm'
+const field = 'w-full rounded-sm border border-field p-3 text-sm focus-visible:outline-2 focus-visible:outline-primary'
 export default function CheckoutPage({ userId }: { userId: number }) {
   const { lines, save } = useCart(userId)
   const [menu, setMenu] = useState<Category[]>()
@@ -128,7 +128,7 @@ export default function CheckoutPage({ userId }: { userId: number }) {
   const pickupTimes = [...new Set(plan?.lines.filter(line => line.slotStart).map(line => time(line.pickupAt)))]
 
   return (
-    <main className="mx-auto max-w-3xl space-y-5 px-6 py-6">
+    <main className="mx-auto max-w-3xl space-y-5 px-6 pt-6 pb-26 md:pb-6">
       <h1 className="text-2xl font-extrabold">{review ? 'Bestelling controleren' : 'Jouw mandje'}</h1>
       {message && <div role="alert" className="border-l-[3px] border-danger px-4 py-2 text-sm text-danger">
         {message}
@@ -183,9 +183,11 @@ export default function CheckoutPage({ userId }: { userId: number }) {
         <div className="flex justify-between font-bold"><span>Totaal</span><span>{coins(total)}</span></div>
         {wallet !== undefined && <div className="flex justify-between text-sm"><span>Beschikbaar tegoed</span><span>{coins(wallet * 100)}</span></div>}
         {wallet !== undefined && !canPay && <p className="text-sm text-danger">Je hebt onvoldoende tegoed. Laad op bij de kassa.</p>}
-        {review
-          ? <button className={action} disabled={busy || !valid || !canPay} onClick={() => void confirm()}>Bevestigen en {coins(total)} betalen</button>
-          : <button className={action} disabled={busy || !valid} onClick={() => void getPlan()}>Kies je afhaaltijd</button>}
+        <div className="fixed inset-x-0 bottom-17 z-10 border-t border-outline bg-white px-6 py-3 md:static md:border-0 md:p-0">
+          {review
+            ? <button className={`${action} w-full`} disabled={busy || !valid || !canPay} onClick={() => void confirm()}>Bevestigen en {coins(total)} betalen</button>
+            : <button className={`${action} w-full`} disabled={busy || !valid} onClick={() => void getPlan()}>Kies je afhaaltijd</button>}
+        </div>
       </div>}
     </main>
   )

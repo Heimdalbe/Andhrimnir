@@ -104,6 +104,15 @@ function Product({ item, close, userId }: { item: MenuItem; close: () => void; u
   )
 }
 
+function CartLink({ userId }: { userId: number }) {
+  const { lines } = useCart(userId)
+  const quantity = lines.reduce((sum, line) => sum + line.quantity, 0)
+  if (!quantity) return null
+  return <div className="fixed inset-x-0 bottom-17 z-10 border-t border-outline bg-white px-6 py-3 md:static md:border-0 md:px-0">
+    <Link to="/mandje" className={`${button} grid place-items-center`}>Bekijk mandje · {quantity} {quantity === 1 ? 'item' : 'items'}</Link>
+  </div>
+}
+
 export default function MenuPage() {
   const { session } = useSession()
   const { categories, failed, refresh } = useMenu()
@@ -118,7 +127,7 @@ export default function MenuPage() {
   if (product && session) return <Product key={product.id} item={product} close={() => setProductId(undefined)} userId={session.userId} />
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-6">
+    <main className="mx-auto max-w-4xl px-6 pt-6 pb-26 md:pb-6">
       <h1 className="text-2xl font-extrabold">Menu</h1>
       <div className="mt-2 flex justify-between gap-3 text-sm text-secondary">
         <p>Afhalen aan de balie</p>
@@ -146,6 +155,7 @@ export default function MenuPage() {
             className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-outline text-xl leading-none"><img src={plusIcon} alt="" /></button>
         </li>)}
       </ul>
+      {session && <CartLink key={session.userId} userId={session.userId} />}
       {items?.length === 0 && <p className="mt-4 text-sm text-secondary">Geen producten gevonden.</p>}
     </main>
   )
