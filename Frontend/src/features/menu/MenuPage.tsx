@@ -96,7 +96,7 @@ function Product({ item, close, userId }: { item: MenuItem; close: () => void; u
         </div>
       </div>
       {unavailable && <p className="text-sm text-secondary">{item.isPaused ? 'Tijdelijk niet beschikbaar' : 'Uitverkocht'}</p>}
-      {message && <p role="status" className="text-sm">{message}</p>}
+      {message && <p role="status" className="text-sm">{message} <Link to="/mandje" className="font-semibold text-primary">Bekijk mandje</Link></p>}
       <button className={button} disabled={busy || unavailable || !optionsAvailable || quantity > item.currentStock} onClick={() => void add()}>
         Voeg toe · {coins((cents(item.price) + extra) * quantity)}
       </button>
