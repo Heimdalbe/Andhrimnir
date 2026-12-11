@@ -105,6 +105,13 @@ internal static partial class OrderEndpoints
             part.Id, part.Sequence, PickupNumber = order.PickupNumber(part.Sequence),
             part.MenuItemId, part.ItemName, part.Quantity, part.UnitPrice, part.SlotStart, part.PickupAt,
             Status = part.Status.ToString(),
+            Cancellation = part.Cancellations.OrderByDescending(value => value.Id).Select(value => new
+            {
+                value.Id,
+                value.Reason,
+                Status = (value.Status == CancellationStatus.InBehandeling && part.Status != OrderStatus.Nieuw
+                    ? CancellationStatus.Vervallen : value.Status).ToString()
+            }).FirstOrDefault(),
             Options = part.Options.OrderBy(option => option.GroupId).ThenBy(option => option.OptionId)
         })
     };

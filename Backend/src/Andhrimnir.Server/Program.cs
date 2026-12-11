@@ -30,6 +30,7 @@ builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddScoped<CapacityBookings>();
 builder.Services.AddScoped<OrderCheckout>();
+builder.Services.AddScoped<OrderCancellations>();
 builder.Services.AddSingleton<MenuPhotos>();
 builder.Services.AddScoped<MenuStock>();
 builder.Services.AddSignalR();
@@ -66,5 +67,6 @@ app.MapEventEndpoints();
 app.MapMenuEndpoints();
 app.MapCapacityEndpoints();
 app.MapOrderEndpoints();
+app.MapOrderCancellationEndpoints();
 
 app.Run();
