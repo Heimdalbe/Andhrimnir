@@ -149,7 +149,9 @@ public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, Capac
     }
 
     private IQueryable<Order> CustomerOrders(int customerId) => db.Orders.AsNoTracking()
-        .Where(order => order.CustomerId == customerId).Include(order => order.Parts).ThenInclude(part => part.Options);
+        .Where(order => order.CustomerId == customerId).AsSplitQuery()
+        .Include(order => order.Parts).ThenInclude(part => part.Options)
+        .Include(order => order.Parts).ThenInclude(part => part.Cancellations);
 }
 
 public sealed record CheckoutRequest(Guid ConfirmationKey, int ExpectedTotalCoins, CheckoutLine[] Lines,

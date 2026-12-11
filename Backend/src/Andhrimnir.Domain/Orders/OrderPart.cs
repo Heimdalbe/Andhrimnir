@@ -4,6 +4,7 @@ public sealed class OrderPart
 {
     private readonly List<OrderStatusChange> _statusChanges = [];
     private readonly List<OrderPartOption> _options = [];
+    private readonly List<OrderCancellation> _cancellations = [];
 
     private OrderPart()
     {
@@ -41,6 +42,7 @@ public sealed class OrderPart
     public int PlaceMinutes { get; private set; }
     public DateTimeOffset? PickupAt { get; private set; }
     public IReadOnlyList<OrderPartOption> Options => _options.AsReadOnly();
+    public IReadOnlyList<OrderCancellation> Cancellations => _cancellations.AsReadOnly();
     public OrderStatus Status { get; private set; }
     public DateTimeOffset StatusChangedAt { get; private set; }
     public int Revision { get; private set; }
@@ -52,9 +54,42 @@ public sealed class OrderPart
         if (changedAt < StatusChangedAt || !CanChangeTo(nextStatus, changedAt))
             return false;
 
+        if (nextStatus != OrderStatus.Nieuw)
+            PendingCancellation()?.Decide(CancellationStatus.Vervallen, null, changedAt);
         RecordStatus(nextStatus, changedAt.ToUniversalTime(), actorId);
         return true;
     }
+
+    public bool RequestCancellation(int actorId, DateTimeOffset at)
+    {
+        if (Status != OrderStatus.Nieuw || PendingCancellation() is not null)
+            return false;
+        _cancellations.Add(new OrderCancellation(actorId, at));
+        return true;
+    }
+
+    public bool DecideCancellation(long? requestId, bool approve, int actorId, DateTimeOffset at, string? reason)
+    {
+        if (Status != OrderStatus.Nieuw || at < StatusChangedAt || approve && string.IsNullOrWhiteSpace(reason))
+            return false;
+
+        var pending = PendingCancellation();
+        if (requestId.HasValue && pending?.Id != requestId || !approve && pending is null)
+            return false;
+
+        if (pending is null)
+        {
+            pending = new OrderCancellation(actorId, at);
+            _cancellations.Add(pending);
+        }
+
+        pending.Decide(approve ? CancellationStatus.Goedgekeurd : CancellationStatus.Geweigerd, actorId, at, reason);
+        if (approve) RecordStatus(OrderStatus.Geannuleerd, at, actorId);
+        return true;
+    }
+
+    private OrderCancellation? PendingCancellation() =>
+        _cancellations.SingleOrDefault(value => value.Status == CancellationStatus.InBehandeling);
 
     private bool CanChangeTo(OrderStatus nextStatus, DateTimeOffset changedAt) => (Status, nextStatus) switch
     {
