@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useNavigate, useSearchParams } from 'react-router'
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useNavigate, useOutletContext, useSearchParams } from 'react-router'
 import { api, ApiError } from './api'
 import banner from './assets/heimdal-banner-white.webp'
 import TableNumberPage from './features/table-number/TableNumberPage'
 import CustomerNav from './features/menu/CustomerNav'
+import CheckoutPage from './features/cart/CheckoutPage'
+import OrderPage from './features/cart/OrderPage'
 import MenuPage from './features/menu/MenuPage'
 import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
@@ -25,6 +27,7 @@ function CustomerLayout() {
           <img className="h-auto w-36" src={banner} alt="Heimdal" width="1392" height="440" />
           <div className="flex gap-4 text-sm font-semibold">
             <Link to="/menu">Menu</Link>
+            <Link to="/mandje">Mandje</Link>
             <Link to="/account">Account</Link>
           </div>
         </nav>
@@ -52,7 +55,13 @@ function Home() {
 
 function CustomerMenu() {
   const { session } = useSession()
-  return session?.roles.includes('Klant') ? <MenuPage key={session.userId} /> : <Navigate to="/account" replace />
+  if (!session?.roles.includes('Klant')) return <Navigate to="/account" replace />
+  return <Outlet context={session.userId} />
+}
+
+function CustomerCheckout() {
+  const userId = useOutletContext<number>()
+  return <CheckoutPage key={userId} userId={userId} />
 }
 
 function AccountPage() {
@@ -117,7 +126,11 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="/tafelnummer" element={<TableNumberPage />} />
               <Route element={<Protected />}>
-                <Route path="/menu" element={<CustomerMenu />} />
+                <Route element={<CustomerMenu />}>
+                  <Route path="/menu" element={<MenuPage />} />
+                  <Route path="/mandje" element={<CustomerCheckout />} />
+                  <Route path="/bestellingen/:id" element={<OrderPage />} />
+                </Route>
                 <Route path="/account" element={<AccountPage />} />
               </Route>
             </Route>
