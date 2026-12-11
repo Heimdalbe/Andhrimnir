@@ -3,6 +3,8 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useNavigate, useS
 import { api, ApiError } from './api'
 import banner from './assets/heimdal-banner-white.webp'
 import TableNumberPage from './features/table-number/TableNumberPage'
+import CustomerNav from './features/menu/CustomerNav'
+import MenuPage from './features/menu/MenuPage'
 import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
 import type { Session } from './features/session/SessionContext'
@@ -14,15 +16,21 @@ function Protected() {
 }
 
 function CustomerLayout() {
+  const { session } = useSession()
+  const customer = session?.roles.includes('Klant')
   return (
-    <div className="min-h-dvh bg-white text-ink">
+    <div className={`min-h-dvh bg-white text-ink ${customer ? 'pb-17 md:pb-0' : ''}`}>
       <header className="border-b-[3px] border-accent bg-inverse text-white">
         <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6" aria-label="Klantnavigatie">
           <img className="h-auto w-36" src={banner} alt="Heimdal" width="1392" height="440" />
-          <Link className="text-sm font-semibold" to="/account">Account</Link>
+          <div className="flex gap-4 text-sm font-semibold">
+            <Link to="/menu">Menu</Link>
+            <Link to="/account">Account</Link>
+          </div>
         </nav>
       </header>
       <Outlet />
+      {customer && <CustomerNav />}
     </div>
   )
 }
@@ -39,7 +47,12 @@ function PreserveTable() {
 function Home() {
   const [search] = useSearchParams()
   if (search.has('tafel')) return <TableNumberPage />
-  return <Navigate to="/account" replace />
+  return <Navigate to="/menu" replace />
+}
+
+function CustomerMenu() {
+  const { session } = useSession()
+  return session?.roles.includes('Klant') ? <MenuPage key={session.userId} /> : <Navigate to="/account" replace />
 }
 
 function AccountPage() {
@@ -104,6 +117,7 @@ export default function App() {
               <Route index element={<Home />} />
               <Route path="/tafelnummer" element={<TableNumberPage />} />
               <Route element={<Protected />}>
+                <Route path="/menu" element={<CustomerMenu />} />
                 <Route path="/account" element={<AccountPage />} />
               </Route>
             </Route>
