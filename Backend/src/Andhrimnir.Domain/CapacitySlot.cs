@@ -2,6 +2,22 @@ namespace Andhrimnir.Domain;
 
 public readonly record struct CapacitySlot(DateTimeOffset StartsAt, DateTimeOffset EndsAt)
 {
+    public static IEnumerable<CapacitySlot> FromEarliest(EventSettings settings, DateTimeOffset earliest)
+    {
+        var duration = settings.SlotDuration.Ticks;
+        if (duration <= 0 || settings.OrderingStartsAt is not { } startsAt)
+            yield break;
+
+        var first = Math.Max(earliest.UtcTicks, startsAt.UtcTicks);
+        var remainder = (first - startsAt.UtcTicks) % duration;
+        var alignment = remainder == 0 ? 0 : duration - remainder;
+        if (alignment > DateTimeOffset.MaxValue.UtcTicks - first)
+            yield break;
+
+        for (var start = new DateTimeOffset(first + alignment, TimeSpan.Zero); FromStart(settings, start) is { } slot; start = slot.EndsAt)
+            yield return slot;
+    }
+
     public static CapacitySlot? FromStart(EventSettings settings, DateTimeOffset startsAt)
     {
         var duration = settings.SlotDuration;
