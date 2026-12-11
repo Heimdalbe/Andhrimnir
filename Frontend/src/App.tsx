@@ -3,6 +3,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useNavigate, useS
 import { api, ApiError } from './api'
 import banner from './assets/heimdal-banner-white.webp'
 import TableNumberPage from './features/table-number/TableNumberPage'
+import CustomerNav from './features/menu/CustomerNav'
 import MenuPage from './features/menu/MenuPage'
 import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
@@ -15,8 +16,10 @@ function Protected() {
 }
 
 function CustomerLayout() {
+  const { session } = useSession()
+  const customer = session?.roles.includes('Klant')
   return (
-    <div className="min-h-dvh bg-white text-ink">
+    <div className={`min-h-dvh bg-white text-ink ${customer ? 'pb-17 md:pb-0' : ''}`}>
       <header className="border-b-[3px] border-accent bg-inverse text-white">
         <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6" aria-label="Klantnavigatie">
           <img className="h-auto w-36" src={banner} alt="Heimdal" width="1392" height="440" />
@@ -27,6 +30,7 @@ function CustomerLayout() {
         </nav>
       </header>
       <Outlet />
+      {customer && <CustomerNav />}
     </div>
   )
 }

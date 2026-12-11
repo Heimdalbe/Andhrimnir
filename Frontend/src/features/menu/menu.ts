@@ -1,5 +1,5 @@
 export type OptionChoice = { groupId: number; optionId: number }
-export type MenuOption = { id: number; name: string; surcharge: number; isSoldOut: boolean; stockOnHand: number | null }
+export type MenuOption = { id: number; name: string; surcharge: number; isSoldOut: boolean; currentStock: number | null }
 export type MenuItem = {
   id: number; name: string; description: string | null; price: number; deviceId: number | null
   photoUrl: string | null; allergens: string[]; isPaused: boolean; isSoldOut: boolean; currentStock: number

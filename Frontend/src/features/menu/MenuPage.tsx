@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
+import plusIcon from '../../assets/icons/plus.svg'
 import { api } from '../../api'
 import { useUpdates } from '../../realtime'
 import { useSession } from '../session/SessionContext'
 import { useCart } from '../cart/cart'
 import { cents, coins } from './menu'
 import type { Category, MenuItem, OptionChoice } from './menu'
+
+const allergenName = (value: string) => value === 'GlutenbevattendeGranen' ? 'Gluten' : value === 'ZwaveldioxideEnSulfieten' ? 'Zwaveldioxide en sulfieten' : value
 
 const button = 'min-h-12 cursor-pointer rounded-full bg-primary px-5 text-sm font-bold text-white disabled:opacity-50'
 
@@ -39,7 +42,7 @@ function Product({ item, close, userId }: { item: MenuItem; close: () => void; u
   }, 0)
   const unavailable = item.isSoldOut || item.isPaused
   const optionsAvailable = selected.every(selection => item.optionGroups.find(group => group.id === selection.groupId)
-    ?.options.some(option => option.id === selection.optionId && !option.isSoldOut && (option.stockOnHand === null || option.stockOnHand >= quantity)))
+    ?.options.some(option => option.id === selection.optionId && !option.isSoldOut && (option.currentStock === null || option.currentStock >= quantity)))
 
   async function add() {
     setBusy(true)
@@ -65,7 +68,7 @@ function Product({ item, close, userId }: { item: MenuItem; close: () => void; u
         <p className="mt-2 text-sm text-secondary">{item.description}</p>
       </div>
       <p className="font-bold text-primary">{coins(cents(item.price))}</p>
-      <p className="text-sm">Allergenen: {item.allergens.join(', ') || 'Geen opgegeven'}</p>
+      <p className="text-sm">Allergenen: {item.allergens.map(allergenName).join(', ') || 'Geen opgegeven'}</p>
       {item.optionGroups.map(group => {
         const chosen = selected.filter(option => option.groupId === group.id)
         return <fieldset key={group.id} className="grid gap-3 border-t border-outline pt-4">
@@ -131,16 +134,16 @@ export default function MenuPage() {
         type="search" value={query} onChange={(event) => setQuery(event.target.value)} />}
       <ul className="mt-4 divide-y divide-outline">
         {items?.map(item => <li key={item.id} className={`flex items-center gap-4 py-5 ${item.isPaused || item.isSoldOut ? 'text-secondary' : ''}`}>
-          {item.photoUrl && <img src={item.photoUrl} alt="" className="size-15 shrink-0 rounded-sm object-cover" loading="lazy" />}
+          {item.photoUrl && <img src={item.photoUrl} alt="" className="size-12 shrink-0 rounded-sm object-cover" loading="lazy" />}
           <div className="min-w-0 grow">
             <h2 className="font-bold">{item.name}</h2>
             <p className="text-sm text-secondary">{item.description}</p>
-            <p className="mt-1 text-xs">{item.allergens.join(' · ')}</p>
+            <p className="mt-1 text-xs">{item.allergens.map(allergenName).join(' · ')}</p>
             <p className="mt-2 font-semibold">{coins(cents(item.price))}</p>
             {item.isPaused || item.isSoldOut ? <p className="text-sm">{item.isPaused ? 'Tijdelijk niet beschikbaar' : 'Uitverkocht'}</p> : null}
           </div>
           <button aria-label={`Bekijk ${item.name}`} onClick={() => setProductId(item.id)}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-outline text-xl leading-none"><span aria-hidden="true">+</span></button>
+            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full border border-outline text-xl leading-none"><img src={plusIcon} alt="" /></button>
         </li>)}
       </ul>
       {items?.length === 0 && <p className="mt-4 text-sm text-secondary">Geen producten gevonden.</p>}
