@@ -18,6 +18,7 @@ internal static class MenuEndpoints
             policy.RequireRole(MenuRoles));
         var management = menu.MapGroup("").RequireAuthorization(policy => policy.RequireRole(ManagementRoles));
         app.MapHub<MenuUpdatesHub>("/hubs/menu-updates").RequireAuthorization(policy => policy.RequireRole(MenuRoles));
+        menu.MapMenuOptionEndpoints();
 
         menu.MapGet("", GetMenu);
         menu.MapGet("/categories/{id:int}", GetCategory);
@@ -45,11 +46,12 @@ internal static class MenuEndpoints
     private static IQueryable<MenuCategory> Categories(AndhrimnirDbContext db, ClaimsPrincipal user)
     {
         var canManage = CanManage(user);
-        return db.MenuCategories.AsNoTracking()
+        return db.MenuCategories.AsNoTracking().AsSplitQuery()
             .Where(category => canManage || category.Items.Any(item => item.IsActive))
             .Include(category => category.Items.Where(item => canManage || item.IsActive)
                 .OrderBy(item => item.Name).ThenBy(item => item.Id))
-            .ThenInclude(item => item.Allergens);
+            .ThenInclude(item => item.Allergens)
+            .Include(category => category.Items).ThenInclude(item => item.OptionGroups).ThenInclude(group => group.Options);
     }
 
     private static async Task<IResult> GetMenu(ClaimsPrincipal user, AndhrimnirDbContext db, CancellationToken ct)
@@ -69,7 +71,9 @@ internal static class MenuEndpoints
     private static async Task<IResult> GetItem(int id, ClaimsPrincipal user, AndhrimnirDbContext db, CancellationToken ct)
     {
         var canManage = CanManage(user);
-        var item = await db.MenuItems.AsNoTracking().Include(item => item.Allergens)
+        var item = await db.MenuItems.AsNoTracking().AsSplitQuery()
+            .Include(item => item.Allergens)
+            .Include(item => item.OptionGroups).ThenInclude(group => group.Options)
             .SingleOrDefaultAsync(item => item.Id == id && (canManage || item.IsActive), ct);
         return item is null ? Results.NotFound() : Results.Ok(ItemResponse(item));
     }
@@ -191,7 +195,7 @@ internal static class MenuEndpoints
             errors["name"] = ["Geef een naam van maximaal 255 tekens op."];
         if (input.Description?.Trim().Length > 255)
             errors["description"] = ["De omschrijving mag maximaal 255 tekens bevatten."];
-        if (input.Price is not { } price || price is < 0 or > 99_999_999.99m || decimal.Round(price, 2) != price)
+        if (input.Price is not { } price || !IsValidPrice(price))
             errors["price"] = ["Geef een niet-negatieve prijs in euro met maximaal twee decimalen op."];
         if (input.InitialStock < 0)
             errors["initialStock"] = ["De beginvoorraad mag niet negatief zijn."];
@@ -224,6 +228,9 @@ internal static class MenuEndpoints
         return errors;
     }
 
+    internal static bool IsValidPrice(decimal price) =>
+        price is >= 0 and <= 99_999_999.99m && decimal.Round(price, 2) == price;
+
     private static object CategoryResponse(MenuCategory category) => new
     {
         category.Id, category.Name, category.SortOrder,
@@ -236,6 +243,7 @@ internal static class MenuEndpoints
         item.PreparationMinutes, item.PlacesRequired, item.InitialStock, item.IsActive,
         item.CurrentStock, item.IsSoldOut, item.IsPaused,
         Allergens = item.Allergens.OrderBy(entry => entry.Allergen).Select(entry => entry.Allergen),
+        OptionGroups = item.OptionGroups.OrderBy(group => group.Id).Select(MenuOptionEndpoints.GroupResponse),
         PhotoUrl = item.PhotoFileName is null ? null : $"/api/menu/items/{item.Id}/photo"
     };
 }
