@@ -18,6 +18,10 @@
     <PackageReference Include="Serilog.AspNetCore" Version="9.*" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Andhrimnir.Tests" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>

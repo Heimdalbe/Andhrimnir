@@ -57,16 +57,6 @@ app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHub<OrderUpdatesHub>("/hubs/order-updates",
-    options => options.CloseOnAuthenticationExpiration = true);
-app.MapAccountEndpoints();
-app.MapCustomerAccountEndpoints();
-app.MapGet("/", () => "Hello World!");
-app.MapWalletEndpoints();
-app.MapEventEndpoints();
-app.MapMenuEndpoints();
-app.MapCapacityEndpoints();
-app.MapOrderEndpoints();
-app.MapOrderCancellationEndpoints();
+app.MapApplicationEndpoints();
 
 app.Run();
