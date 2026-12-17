@@ -6,6 +6,7 @@ import TableNumberPage from './features/table-number/TableNumberPage'
 import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
 import type { Session } from './features/session/SessionContext'
+import EventSettingsPage from './features/event-settings/EventSettingsPage'
 
 function Protected() {
   const { session } = useSession()
@@ -42,6 +43,10 @@ function Home() {
   return <Navigate to="/account" replace />
 }
 
+function canManageEvent(session?: Session | null) {
+  return session?.roles.some(role => role === 'Kassa' || role === 'Beheer')
+}
+
 function AccountPage() {
   const { session, refresh } = useSession()
   const navigate = useNavigate()
@@ -63,6 +68,7 @@ function AccountPage() {
     <main className="mx-auto grid max-w-md gap-4 px-6 py-6">
       <h1 className="text-2xl font-extrabold">Account</h1>
       <p>{session?.displayName}</p>
+      {canManageEvent(session) && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
       <Link to={link} className="font-semibold text-primary">Tafelnummer wijzigen</Link>
       {error && <p className="text-danger" role="alert">Uitloggen is mislukt. Probeer opnieuw.</p>}
       <button onClick={logout} className="min-h-12 cursor-pointer rounded-full border border-outline font-bold text-primary">Uitloggen</button>
@@ -100,6 +106,9 @@ export default function App() {
         <Routes>
           <Route element={<PreserveTable />}>
             <Route path="/inloggen" element={<AccessPage />} />
+            <Route element={<Protected />}>
+              <Route path="/kassa/instellingen" element={canManageEvent(session) ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
+            </Route>
             <Route element={<CustomerLayout />}>
               <Route index element={<Home />} />
               <Route path="/tafelnummer" element={<TableNumberPage />} />
