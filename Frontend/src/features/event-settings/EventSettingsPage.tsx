@@ -73,7 +73,7 @@ export default function EventSettingsPage() {
     if (!event) return
     setMessage('')
     const data = new FormData(e.currentTarget)
-    const [start, warmEnd, end] = times.map(([key]) => toInstant(String(data.get(key)), event[key]))
+    const [start, warmEnd, end] = times.map(([key]) => toInstant(data.get(key + 'Date') + 'T' + data.get(key), event[key]))
     if (!start || !warmEnd || !end) return setError('Kies een ander tijdstip. Dit uur bestaat niet of komt dubbel voor door de uurwisseling.')
     if (Date.parse(start) >= Date.parse(warmEnd) || Date.parse(warmEnd) > Date.parse(end))
       return setError('Warm eten moet na de start en uiterlijk bij het einde van de bestellingen stoppen.')
@@ -102,9 +102,16 @@ export default function EventSettingsPage() {
           {event && <form onSubmit={save} onChange={() => { setMessage(''); setError('') }}>
             <fieldset disabled={busy} className="grid min-w-0 gap-6 lg:grid-cols-2">
               <div className={panel}>
-                {times.map(([key, label]) => <label key={key} className="min-w-0 font-semibold">{label}
-                  <input className={input} type="datetime-local" name={key} required step="1" defaultValue={localTime(event[key])} />
-                </label>)}
+                {times.map(([key, label]) => {
+                  const [date, time] = localTime(event[key]).split('T')
+                  return <fieldset key={key} className="grid min-w-0 grid-cols-[minmax(0,1fr)_6rem] gap-2">
+                    <legend className="font-semibold">{label}</legend>
+                    <input className={input} aria-label={label + ' datum'} type="date" name={key + 'Date'} required defaultValue={date} />
+                    <input className={input} aria-label={label + ' uur'} name={key} placeholder="UU:MM" required
+                      pattern="([01][0-9]|2[0-3]):[0-5][0-9](:[0-5][0-9])?" title="Geef een uur in zoals 18:30"
+                      defaultValue={time?.replace(/:00$/, '')} />
+                  </fieldset>
+                })}
                 <p className="text-secondary">Alle tijden zijn in Belgische tijd (Europe/Brussels).</p>
               </div>
               <div className="grid content-start gap-6">
