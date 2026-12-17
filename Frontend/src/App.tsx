@@ -7,6 +7,8 @@ import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
 import type { Session } from './features/session/SessionContext'
 import EventSettingsPage from './features/event-settings/EventSettingsPage'
+import DevicesPage from './features/devices/DevicesPage'
+import { hasStaffRole } from './features/staff/access'
 
 function Protected() {
   const { session } = useSession()
@@ -43,10 +45,6 @@ function Home() {
   return <Navigate to="/account" replace />
 }
 
-function canManageEvent(session?: Session | null) {
-  return session?.roles.some(role => role === 'Kassa' || role === 'Beheer')
-}
-
 function AccountPage() {
   const { session, refresh } = useSession()
   const navigate = useNavigate()
@@ -68,7 +66,8 @@ function AccountPage() {
     <main className="mx-auto grid max-w-md gap-4 px-6 py-6">
       <h1 className="text-2xl font-extrabold">Account</h1>
       <p>{session?.displayName}</p>
-      {canManageEvent(session) && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
+      {hasStaffRole(session, 'Kassa') && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
+      {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/capaciteit">Capaciteit beheren</Link>}
       <Link to={link} className="font-semibold text-primary">Tafelnummer wijzigen</Link>
       {error && <p className="text-danger" role="alert">Uitloggen is mislukt. Probeer opnieuw.</p>}
       <button onClick={logout} className="min-h-12 cursor-pointer rounded-full border border-outline font-bold text-primary">Uitloggen</button>
@@ -107,7 +106,8 @@ export default function App() {
           <Route element={<PreserveTable />}>
             <Route path="/inloggen" element={<AccessPage />} />
             <Route element={<Protected />}>
-              <Route path="/kassa/instellingen" element={canManageEvent(session) ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
+              <Route path="/kassa/instellingen" element={hasStaffRole(session, 'Kassa') ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
+              <Route path="/keuken/capaciteit" element={hasStaffRole(session, 'Keuken') ? <DevicesPage /> : <Navigate to="/account" replace />} />
             </Route>
             <Route element={<CustomerLayout />}>
               <Route index element={<Home />} />
