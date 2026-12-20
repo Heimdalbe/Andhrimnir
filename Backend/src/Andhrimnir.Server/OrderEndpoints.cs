@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Andhrimnir.Domain;
@@ -28,7 +29,7 @@ internal static partial class OrderEndpoints
     }
 
     private static async Task<IResult> ConfirmAsync(CheckoutInput input, HttpContext context, OrderCheckout checkout,
-        CapacityBookings capacity, MenuUpdates menuUpdates, TimeProvider clock, CancellationToken ct)
+        CapacityBookings capacity, MenuUpdates menuUpdates, OrderUpdates orderUpdates, TimeProvider clock, CancellationToken ct)
     {
         if (!TryCustomerId(context, out var customerId))
             return Results.Unauthorized();
@@ -61,7 +62,8 @@ internal static partial class OrderEndpoints
             if (result.Replayed)
                 return Results.Ok(Response(order));
 
-            await menuUpdates.PublishAsync();
+            await Task.WhenAll(menuUpdates.PublishAsync(), orderUpdates.PublishAsync(
+                customerId.ToString(CultureInfo.InvariantCulture), order.Parts.Any(part => part.Status == OrderStatus.Klaar)));
             return Results.Created($"/api/orders/{order.Id}", Response(order));
         }
 
@@ -97,7 +99,7 @@ internal static partial class OrderEndpoints
     private static object Response(Order order) => new
     {
         order.Id, order.Number, order.TotalCoins, order.PlacedAt, order.Note,
-        TableNumber = order.TableCode ?? order.TableNumber?.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        TableNumber = order.TableCode ?? order.TableNumber?.ToString(CultureInfo.InvariantCulture),
         Parts = order.Parts.OrderBy(part => part.Sequence).Select(part => new
         {
             part.Id, part.Sequence, PickupNumber = order.PickupNumber(part.Sequence),

@@ -11,4 +11,9 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     <ProjectReference Include="../../src/Andhrimnir.Services/Andhrimnir.Services.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="9.*" />
+    <ProjectReference Include="../../src/Andhrimnir.Server/Andhrimnir.Server.csproj" />
+  </ItemGroup>
 </Project>
