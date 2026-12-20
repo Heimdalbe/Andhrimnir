@@ -37,6 +37,16 @@ public static class OrderModel
         part.HasMany(value => value.Options).WithOne().HasForeignKey("OrderPartId");
         part.Navigation(value => value.Options).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        part.HasMany(value => value.Cancellations).WithOne().HasForeignKey(value => value.OrderPartId);
+        part.Navigation(value => value.Cancellations).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        var cancellation = modelBuilder.Entity<OrderCancellation>();
+        cancellation.ToTable("OrderCancellations");
+        cancellation.HasIndex(value => new { value.OrderPartId, value.Status });
+        cancellation.Property(value => value.Reason).HasMaxLength(200);
+        cancellation.Property(value => value.RequestedAt).HasConversion(utc).HasColumnType("datetime(6)");
+        cancellation.Property(value => value.DecidedAt).HasConversion(utc).HasColumnType("datetime(6)");
+
         var choice = modelBuilder.Entity<OrderPartOption>();
         choice.ToTable("OrderPartOptions");
         choice.HasKey("OrderPartId", nameof(OrderPartOption.GroupId), nameof(OrderPartOption.OptionId));
