@@ -37,14 +37,7 @@ internal static class CapacityEndpoints
 
         var plan = await bookings.PlanAsync(lines, clock.GetUtcNow(), input.DesiredSlotStart, ct);
         if (plan.Error is not { } error)
-            return Results.Ok(new
-            {
-                Lines = plan.Lines.Select(line => new
-                {
-                    line.LineNumber, line.MenuItemId, line.Quantity, line.SlotStart, line.PickupAt,
-                    Status = line.Status.ToString()
-                })
-            });
+            return Results.Ok(PlanResponse(plan));
 
         var message = error switch
         {
@@ -62,6 +55,15 @@ internal static class CapacityEndpoints
             ? Results.BadRequest(detail)
             : Results.Conflict(detail);
     }
+
+    internal static object PlanResponse(SlotPlanResult plan) => new
+    {
+        Lines = plan.Lines.Select(line => new
+        {
+            line.LineNumber, line.MenuItemId, line.Quantity, line.SlotStart, line.PickupAt,
+            Status = line.Status.ToString()
+        })
+    };
 }
 
 public sealed record SlotPlanInput(SlotPlanLine[]? Lines, DateTimeOffset? DesiredSlotStart = null);

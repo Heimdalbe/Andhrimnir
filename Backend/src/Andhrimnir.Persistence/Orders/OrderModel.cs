@@ -15,6 +15,9 @@ public static class OrderModel
         var order = modelBuilder.Entity<Order>();
         order.ToTable("Orders");
         order.HasIndex(value => new { value.EventId, value.Number }).IsUnique();
+        order.HasIndex(value => new { value.CustomerId, value.ConfirmationKey }).IsUnique();
+        order.Property(value => value.ConfirmationHash).HasMaxLength(64).IsFixedLength();
+        order.Property(value => value.TableCode).HasMaxLength(20);
         order.Property(value => value.Note).HasMaxLength(200);
         order.Property(value => value.PlacedAt).HasConversion(utc).HasColumnType("datetime(6)");
         order.HasMany(value => value.Parts).WithOne().HasForeignKey(value => value.OrderId);
@@ -24,10 +27,21 @@ public static class OrderModel
         part.ToTable("OrderParts");
         part.HasIndex(value => new { value.OrderId, value.Sequence }).IsUnique();
         part.Property(value => value.SlotStart).HasConversion(utc).HasColumnType("datetime(6)");
+        part.Property(value => value.PickupAt).HasConversion(utc).HasColumnType("datetime(6)");
+        part.Property(value => value.ItemName).HasMaxLength(255);
+        part.Property(value => value.UnitPrice).HasPrecision(18, 2);
         part.Property(value => value.StatusChangedAt).HasConversion(utc).HasColumnType("datetime(6)");
         part.Property(value => value.Revision).IsConcurrencyToken();
         part.HasMany(value => value.StatusChanges).WithOne().HasForeignKey("OrderPartId");
         part.Navigation(value => value.StatusChanges).UsePropertyAccessMode(PropertyAccessMode.Field);
+        part.HasMany(value => value.Options).WithOne().HasForeignKey("OrderPartId");
+        part.Navigation(value => value.Options).UsePropertyAccessMode(PropertyAccessMode.Field);
+
+        var choice = modelBuilder.Entity<OrderPartOption>();
+        choice.ToTable("OrderPartOptions");
+        choice.HasKey("OrderPartId", nameof(OrderPartOption.GroupId), nameof(OrderPartOption.OptionId));
+        choice.Property(option => option.Name).HasMaxLength(255);
+        choice.Property(option => option.Surcharge).HasPrecision(10, 2);
 
         var change = modelBuilder.Entity<OrderStatusChange>();
         change.ToTable("OrderStatusChanges");

@@ -36,6 +36,24 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public void ConfirmedOrderKeepsEachLineEvenWhenSlotsAreShared()
+    {
+        var hotSlot = PlacedAt.AddHours(1);
+        var sauce = new OrderPartOption(1, 2, "Saus", .50m);
+        var order = Order.Confirm(1, 42, 7, 9, PlacedAt, [
+            new(1, "Frieten", 2, 3.50m, 1, 60, hotSlot, hotSlot.AddMinutes(15), [sauce]),
+            new(2, "Water", 1, 1m, null, 0, null, PlacedAt, []),
+            new(3, "Snack", 1, 1m, 1, 15, hotSlot, hotSlot.AddMinutes(15), [])
+        ], Guid.NewGuid(), new string('A', 64), "A12", "Geen noten");
+
+        Assert.Equal([OrderStatus.Nieuw, OrderStatus.Klaar, OrderStatus.Nieuw], order.Parts.Select(part => part.Status));
+        Assert.Equal(["042-1", "042-2", "042-3"], order.Parts.Select(part => order.PickupNumber(part.Sequence)));
+        Assert.Equal("A12", order.TableCode);
+        Assert.Equal(PlacedAt, order.Parts[1].PickupAt);
+        Assert.Equal(sauce, Assert.Single(order.Parts[0].Options));
+    }
+
+    [Fact]
     public void InvalidTransitionLeavesStatusAndHistoryIntact()
     {
         var part = ScheduledPart();
