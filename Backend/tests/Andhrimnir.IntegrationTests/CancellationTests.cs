@@ -68,6 +68,14 @@ public sealed class CancellationTests(MySqlFixture mysql)
                 coldId = order.Parts[1].Id;
             }
 
+            await using (var context = mysql.CreateContext(database))
+            {
+                var checkout = new OrderCheckout(context, new MenuStock(context), new CapacityBookings(context),
+                    new WalletLedger(context), clock);
+                Assert.NotNull(await checkout.GetAsync(customer.Id, orderId, ct));
+                Assert.Null(await checkout.GetAsync(staff.Id, orderId, ct));
+            }
+
             Assert.Equal(CancellationOutcome.NotFound, await Request(staff.Id, [hotId]));
             Assert.Equal(CancellationOutcome.Unavailable, await Request(customer.Id, [hotId, coldId]));
             Assert.Equal(CancellationOutcome.Saved, await Request(customer.Id, [hotId]));
