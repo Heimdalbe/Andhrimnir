@@ -12,6 +12,8 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
     public DbSet<Device> Devices => Set<Device>();
     public DbSet<MenuCategory> MenuCategories => Set<MenuCategory>();
     public DbSet<MenuItem> MenuItems => Set<MenuItem>();
+    public DbSet<MenuOption> MenuOptions => Set<MenuOption>();
+    public DbSet<MenuOptionGroup> MenuOptionGroups => Set<MenuOptionGroup>();
     public DbSet<SlotBooking> SlotBookings => Set<SlotBooking>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -48,6 +50,18 @@ public sealed class AndhrimnirDbContext(DbContextOptions<AndhrimnirDbContext> op
         items.Property(item => item.PhotoFileName).HasMaxLength(37);
         items.HasOne<Device>().WithMany().HasForeignKey(item => item.DeviceId).OnDelete(DeleteBehavior.Restrict);
         items.HasMany(item => item.Allergens).WithOne().HasForeignKey(entry => entry.MenuItemId);
+        items.HasMany(item => item.OptionGroups).WithOne().HasForeignKey(group => group.MenuItemId);
+
+        var options = modelBuilder.Entity<MenuOption>();
+        options.Property(option => option.Name).HasMaxLength(255);
+        options.Property(option => option.Surcharge).HasPrecision(10, 2);
+
+        var optionGroups = modelBuilder.Entity<MenuOptionGroup>();
+        optionGroups.Property(group => group.Name).HasMaxLength(255);
+        optionGroups.HasMany(group => group.Options).WithMany().UsingEntity<Dictionary<string, object>>(
+            "MenuOptionGroupChoices",
+            join => join.HasOne<MenuOption>().WithMany().HasForeignKey("MenuOptionId").OnDelete(DeleteBehavior.Restrict),
+            join => join.HasOne<MenuOptionGroup>().WithMany().HasForeignKey("MenuOptionGroupId"));
 
         var allergens = modelBuilder.Entity<MenuItemAllergen>();
         allergens.ToTable("MenuItemAllergens");
