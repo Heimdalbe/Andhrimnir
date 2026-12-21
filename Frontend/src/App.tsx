@@ -9,6 +9,7 @@ import type { Session } from './features/session/SessionContext'
 import EventSettingsPage from './features/event-settings/EventSettingsPage'
 import DevicesPage from './features/devices/DevicesPage'
 import MenuManagement from './features/menu-management/MenuManagement'
+import KitchenStockPage from './features/menu-management/KitchenStockPage'
 import { hasStaffRole } from './features/staff/access'
 
 function Protected() {
@@ -110,6 +111,7 @@ export default function App() {
             <Route element={<Protected />}>
               <Route path="/kassa/instellingen" element={hasStaffRole(session, 'Kassa') ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/menu" element={hasStaffRole(session, 'Keuken') ? <MenuManagement /> : <Navigate to="/account" replace />} />
+              <Route path="/keuken/voorraad" element={hasStaffRole(session, 'Keuken') ? <KitchenStockPage /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/capaciteit" element={hasStaffRole(session, 'Keuken') ? <DevicesPage /> : <Navigate to="/account" replace />} />
             </Route>
             <Route element={<CustomerLayout />}>
