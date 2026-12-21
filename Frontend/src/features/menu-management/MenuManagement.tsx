@@ -54,13 +54,18 @@ export default function MenuManagement() {
       setEditor(undefined)
       setMessage(result)
       try {
-        setMenu(await loadMenu(admin))
+        const updated = await loadMenu(admin)
+        setMenu(updated)
+        if (editor?.kind === 'item') {
+          setCategory(0)
+          setSearch('')
+        }
       } catch {
         setMenu(undefined)
         setError('Het menu kon niet opnieuw geladen worden. Vernieuw de pagina.')
       }
     } catch (e) {
-      setError(failure(e))
+      setError(e instanceof RangeError ? e.message : failure(e))
     } finally {
       setBusy(false)
     }
@@ -96,6 +101,9 @@ export default function MenuManagement() {
       const body = editor.kind === 'category' ? { name, sortOrder: Number(data.get('order')) }
         : editor.kind === 'option' ? { name, surcharge: Number(data.get('surcharge')), initialStock: data.get('stock') ? Number(data.get('stock')) : null }
         : { name, maxSelections: Number(data.get('max')), optionIds: data.getAll('option').map(Number) }
+      if (editor.kind === 'group' && Number(data.get('max')) > data.getAll('option').length) {
+        throw new RangeError('Kies minstens zoveel opties als het maximum aantal keuzes.')
+      }
       const id = editor.value?.id
       await api('/api/menu/' + path + (id ? '/' + id : ''), id ? 'PUT' : 'POST', body)
       return 'Opgeslagen.'
@@ -106,7 +114,7 @@ export default function MenuManagement() {
     <fieldset disabled={busy} className="grid min-w-0 gap-6 p-4 md:px-8 md:py-6">
       {error && <p role="alert" className="text-danger">{error}</p>}
       <div role="status" className="text-primary empty:hidden">{busy ? 'Opslaan…' : message}</div>
-      {editor?.kind === 'item' ? <ItemForm menu={menu} item={editor.item} categoryId={category} cancel={() => edit()} save={save} />
+      {editor?.kind === 'item' ? <ItemForm menu={menu} item={editor.item} categoryId={category} cancel={() => edit()} save={save} selectItem={setSelected} />
         : editor ? <form onSubmit={submit} className={panel + ' max-w-xl font-semibold'}>
           {editor.kind !== 'stock' && <label>Naam<input className={field} name="name" required maxLength={255} defaultValue={editor.value?.name} /></label>}
           {editor.kind === 'category' && <label>Volgorde<input className={field} name="order" type="number" required min="0" defaultValue={editor.value?.sortOrder ?? menu.categories.length} /></label>}

@@ -7,11 +7,12 @@ type Props = {
   menu: Menu
   item?: Item
   categoryId: number
+  selectItem: (id: number) => void
   cancel: () => void
   save: (operation: () => Promise<string>) => void
 }
 
-export default function ItemForm({ menu, item, categoryId, cancel, save }: Props) {
+export default function ItemForm({ menu, item, categoryId, selectItem, cancel, save }: Props) {
   const [deviceId, setDeviceId] = useState(item?.deviceId)
   const device = menu.devices.find(d => d.id === deviceId)
 
@@ -32,6 +33,7 @@ export default function ItemForm({ menu, item, categoryId, cancel, save }: Props
       const path = '/api/menu/items'
       const id = item ? item.id : (await api<Item>(path, 'POST', body)).id
       if (item) await api(path + '/' + id, 'PUT', body)
+      selectItem(id)
       try {
         const url = path + '/' + id + '/photo'
         if (photo.name) await api(url, 'PUT', photo)
