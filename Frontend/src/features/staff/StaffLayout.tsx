@@ -4,10 +4,12 @@ import { useSession } from '../session/SessionContext'
 import { hasStaffRole } from './access'
 import helm from './heimdal.png'
 import settings from './settings.svg'
+import menu from './menu.svg'
 
 const destinations = [
-  { role: 'Keuken', path: '/keuken/capaciteit', label: 'Capaciteit' },
-  { role: 'Kassa', path: '/kassa/instellingen', label: 'Instellingen' },
+  { role: 'Keuken', path: '/keuken/menu', label: 'Menu & voorraad', icon: menu },
+  { role: 'Keuken', path: '/keuken/capaciteit', label: 'Capaciteit', icon: settings },
+  { role: 'Kassa', path: '/kassa/instellingen', label: 'Instellingen', icon: settings },
 ] as const
 
 export default function StaffLayout({ title, children }: { title: string; children: ReactNode }) {
@@ -17,11 +19,11 @@ export default function StaffLayout({ title, children }: { title: string; childr
       <aside className="flex flex-wrap items-center justify-between gap-5 bg-inverse p-5 text-white md:flex-col md:items-stretch md:justify-start md:py-8">
         <div className="flex items-center gap-3 text-base font-semibold"><img width="28" height="28" src={helm} alt="" />Andhrímnir</div>
         <nav className="flex flex-wrap gap-2 md:flex-col" aria-label="Medewerkers">
-          {destinations.filter(({ role }) => hasStaffRole(session, role)).map(({ path, label }) => (
+          {destinations.filter(({ role }) => hasStaffRole(session, role)).map(({ path, label, icon }) => (
             <NavLink key={path} to={path} className={({ isActive }) =>
               'flex items-center gap-3 rounded border-l-3 p-3 font-semibold ' +
               (isActive ? 'border-accent bg-primary' : 'border-transparent hover:bg-white/10')}>
-              <img src={settings} alt="" />{label}
+              <img src={icon} alt="" />{label}
             </NavLink>
           ))}
         </nav>

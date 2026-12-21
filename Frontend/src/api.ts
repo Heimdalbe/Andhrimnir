@@ -15,7 +15,7 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
   const response = await fetch(path, {
     method,
     credentials: 'same-origin',
-    ...(body === undefined ? {} : {
+    ...(body instanceof Blob ? { body } : body === undefined ? {} : {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     }),
