@@ -35,12 +35,50 @@ public sealed class WalletTransactionTests
     public void RecordsTheActorAndNormalizesTheTimestampToUtc()
     {
         var time = new DateTimeOffset(2026, 12, 7, 10, 0, 0, TimeSpan.FromHours(1));
-        var entry = new WalletTransaction(1, -3, WalletTransactionType.Correctie, time, performedByUserId: 2);
+        var entry = new WalletTransaction(1, -3, WalletTransactionType.Correctie, time, performedByUserId: 2,
+            reason: "  Verkeerd bedrag  ");
 
         Assert.Equal(1, entry.UserId);
         Assert.Equal(2, entry.PerformedByUserId);
         Assert.Equal(-3, entry.AmountCoins);
+        Assert.Equal("Verkeerd bedrag", entry.Reason);
         Assert.Equal(TimeSpan.Zero, entry.OccurredAt.Offset);
         Assert.Equal(time.UtcDateTime, entry.OccurredAt.UtcDateTime);
+    }
+
+    [Theory]
+    [InlineData(WalletPaymentMethod.Cash)]
+    [InlineData(WalletPaymentMethod.Kaart)]
+    public void RecordsThePaymentMethodForATopUp(WalletPaymentMethod method)
+    {
+        var entry = new WalletTransaction(1, 20, WalletTransactionType.Opladen, DateTimeOffset.UtcNow, performedByUserId: 2,
+            paymentMethod: method);
+
+        Assert.Equal(method, entry.PaymentMethod);
+        Assert.Equal(2, entry.PerformedByUserId);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData((WalletPaymentMethod)99)]
+    public void RejectsTopUpsWithoutAValidPaymentMethod(WalletPaymentMethod? method)
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new WalletTransaction(1, 20, WalletTransactionType.Opladen, DateTimeOffset.UtcNow,
+                performedByUserId: 2, paymentMethod: method));
+
+        Assert.Equal("paymentMethod", exception.ParamName);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("  ")]
+    public void RejectsCorrectionsWithoutAReason(string? reason)
+    {
+        var exception = Assert.Throws<ArgumentException>(() =>
+            new WalletTransaction(1, -3, WalletTransactionType.Correctie, DateTimeOffset.UtcNow,
+                performedByUserId: 2, reason: reason));
+
+        Assert.Equal("reason", exception.ParamName);
     }
 }

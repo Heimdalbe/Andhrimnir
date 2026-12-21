@@ -23,6 +23,12 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AndhrimnirDbContext>(options =>
     DatabaseConfiguration.Configure(options, connectionString));
 builder.Services.AddScoped<WalletLedger>();
+builder.Services.AddOptions<WalletOptions>().BindConfiguration("Wallet")
+    .Validate(options => options.TopUpAmounts is { Length: > 0 } &&
+        options.TopUpAmounts.All(amount => amount > 0) &&
+        options.TopUpAmounts.Distinct().Count() == options.TopUpAmounts.Length,
+        "Wallet top-up amounts must be distinct positive amounts.")
+    .ValidateOnStart();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<UserPasswords>();
 builder.Services.AddScoped<CapacityBookings>();
@@ -31,7 +37,10 @@ builder.Services.AddScoped<MenuStock>();
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<MenuUpdates>();
 builder.Services.ConfigureHttpJsonOptions(options =>
-    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>()));
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<Allergen>());
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<WalletPaymentMethod>(allowIntegerValues: false));
+});
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddAccountCookies(builder.Configuration, builder.Environment);
 builder.Services.AddAuthorization();
