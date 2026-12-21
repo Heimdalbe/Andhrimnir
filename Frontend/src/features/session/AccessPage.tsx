@@ -43,7 +43,7 @@ export default function AccessPage() {
         else setSecret('')
       }
       const account = await refresh()
-      if (account && !account.requiresPasswordChange) navigate('/account', { replace: true })
+      if (account && !account.requiresPasswordChange) navigate(account.roles.includes('Klant') ? '/menu' : '/account', { replace: true })
     } catch (failure) {
       if (failure instanceof ApiError && failure.status === 429) {
         setError(`Inloggen is tijdelijk geblokkeerd. Probeer over ${failure.retryAfter || 60} seconden opnieuw.`)
@@ -65,7 +65,7 @@ export default function AccessPage() {
   }
 
   if (session === undefined) return null
-  if (session && !changing) return <Navigate to="/account" replace />
+  if (session && !changing) return <Navigate to={session.roles.includes('Klant') ? '/menu' : '/account'} replace />
 
   return (
     <main className="min-h-dvh bg-white md:grid md:place-items-center md:bg-[#f4f6f3]">
