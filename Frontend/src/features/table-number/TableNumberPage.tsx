@@ -31,6 +31,8 @@ export default function TableNumberPage() {
       url.searchParams.delete(tableParameter)
     }
     window.history.replaceState(window.history.state, '', url)
+    if (next) sessionStorage.setItem('andhrimnir.table', next)
+    else sessionStorage.removeItem('andhrimnir.table')
     setTableNumber(next)
     setDraft(next)
     setFeedback({ text: next ? 'Tafelnummer bewaard.' : 'Tafelnummer verwijderd.' })
