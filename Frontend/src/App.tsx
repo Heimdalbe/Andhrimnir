@@ -8,6 +8,7 @@ import { SessionContext, useSession } from './features/session/SessionContext'
 import type { Session } from './features/session/SessionContext'
 import EventSettingsPage from './features/event-settings/EventSettingsPage'
 import DevicesPage from './features/devices/DevicesPage'
+import MenuManagement from './features/menu-management/MenuManagement'
 import { hasStaffRole } from './features/staff/access'
 
 function Protected() {
@@ -67,6 +68,7 @@ function AccountPage() {
       <h1 className="text-2xl font-extrabold">Account</h1>
       <p>{session?.displayName}</p>
       {hasStaffRole(session, 'Kassa') && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
+      {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/menu">Menu & voorraad</Link>}
       {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/capaciteit">Capaciteit beheren</Link>}
       <Link to={link} className="font-semibold text-primary">Tafelnummer wijzigen</Link>
       {error && <p className="text-danger" role="alert">Uitloggen is mislukt. Probeer opnieuw.</p>}
@@ -107,6 +109,7 @@ export default function App() {
             <Route path="/inloggen" element={<AccessPage />} />
             <Route element={<Protected />}>
               <Route path="/kassa/instellingen" element={hasStaffRole(session, 'Kassa') ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
+              <Route path="/keuken/menu" element={hasStaffRole(session, 'Keuken') ? <MenuManagement /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/capaciteit" element={hasStaffRole(session, 'Keuken') ? <DevicesPage /> : <Navigate to="/account" replace />} />
             </Route>
             <Route element={<CustomerLayout />}>

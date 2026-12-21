@@ -3,7 +3,7 @@ import { api } from '../../api'
 import StaffLayout from '../staff/StaffLayout'
 
 type DeviceInput = { name: string; count: number; placesPerDevice: number; isActive: boolean }
-type Device = DeviceInput & { id: number }
+export type Device = DeviceInput & { id: number }
 
 const endpoint = '/api/devices'
 const blank: DeviceInput = { name: '', count: 1, placesPerDevice: 1, isActive: true }
