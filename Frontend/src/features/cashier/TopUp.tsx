@@ -18,15 +18,16 @@ export default function TopUp({ account, amounts, refresh, onNext }: Props) {
   const [received, setReceived] = useState(false)
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
-  const [posted, setPosted] = useState(false)
+  const [posted, setPosted] = useState<'saved' | 'refreshed'>()
 
   async function confirm() {
     if (!received || !amount || !method || busy || posted || message) return
     setBusy(true)
     try {
       await api(`/api/wallet/${account.id}/top-ups`, 'POST', { amountCoins: amount, paymentMethod: method })
-      setPosted(true)
+      setPosted('saved')
       const balance = await refresh().catch(() => null)
+      if (balance !== null) setPosted('refreshed')
       setMessage(balance === null ? 'Saldo niet beschikbaar. Open het account opnieuw.' :
         `${account.nickname} heeft nu ${price(balance)} tegoed.`)
     } catch (error) {
@@ -55,9 +56,9 @@ export default function TopUp({ account, amounts, refresh, onNext }: Props) {
       onCancel={event => { if (busy) event.preventDefault() }}
       onClose={() => {
         setReceived(false)
-        if (dialog.current?.returnValue === 'next' || (message && !posted)) onNext()
+        if (message && (posted !== 'refreshed' || dialog.current?.returnValue !== 'account')) onNext()
         if (posted) {
-          setPosted(false)
+          setPosted(undefined)
           setAmount(undefined)
           setMethod(undefined)
           setMessage('')
@@ -74,7 +75,7 @@ export default function TopUp({ account, amounts, refresh, onNext }: Props) {
       <p className="mt-3 text-secondary">Kassamedewerker · {session?.displayName}</p>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         <button className={secondary} disabled={busy} onClick={() => dialog.current?.close(message ? 'next' : 'back')}>{message ? 'Volgende deelnemer' : 'Terug'}</button>
-        {posted && message && <button className={primary} onClick={() => dialog.current?.close('account')}>Account bekijken</button>}
+        {posted === 'refreshed' && <button className={primary} onClick={() => dialog.current?.close('account')}>Account bekijken</button>}
         {!message && <button className={primary} disabled={!received || busy} onClick={confirm}>
           {busy ? 'Bezig…' : 'Bevestig oplading'}
         </button>}
