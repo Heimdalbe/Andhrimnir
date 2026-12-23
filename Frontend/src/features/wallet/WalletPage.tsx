@@ -33,8 +33,8 @@ export default function WalletPage() {
                   <div>
                     {entry.type === 'Opladen' ? 'Opgeladen aan de kassa' : entry.type}
                     {entry.orderId !== null && ` #${String(entry.orderId).padStart(3, '0')}`}
-                    <time className="block text-xs text-secondary md:inline md:text-sm md:before:content-['·_']" dateTime={entry.occurredAt}>
-                      {' '}{date.format(new Date(entry.occurredAt))}
+                    <time className="block text-xs text-secondary md:inline md:text-sm" dateTime={entry.occurredAt}>
+                      <span className="hidden md:inline"> · </span>{date.format(new Date(entry.occurredAt))}
                     </time>
                   </div>
                   <strong className="whitespace-nowrap tabular-nums">
