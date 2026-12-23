@@ -4,6 +4,7 @@ import { api, ApiError } from './api'
 import banner from './assets/heimdal-banner-white.webp'
 import TableNumberPage from './features/table-number/TableNumberPage'
 import CustomerNav from './features/menu/CustomerNav'
+import WalletPage from './features/wallet/WalletPage'
 import CheckoutPage from './features/cart/CheckoutPage'
 import OrderPage from './features/cart/OrderPage'
 import MenuPage from './features/menu/MenuPage'
@@ -24,10 +25,11 @@ function CustomerLayout() {
     <div className={`min-h-dvh bg-white text-ink ${customer ? 'pb-17 md:pb-0' : ''}`}>
       <header className="border-b-[3px] border-accent bg-inverse text-white">
         <nav className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6" aria-label="Klantnavigatie">
-          <img className="h-auto w-36" src={banner} alt="Heimdal" width="1392" height="440" />
-          <div className="flex gap-4 text-sm font-semibold">
+          <img className="h-auto w-24 md:w-36" src={banner} alt="Heimdal" width="1392" height="440" />
+          <div className="flex gap-3 text-xs font-semibold md:gap-4 md:text-sm">
             <Link to="/menu">Menu</Link>
             <Link to="/mandje">Mandje</Link>
+            {customer && <Link className="hidden md:block" to="/tegoed">Tegoed</Link>}
             <Link to="/account">Account</Link>
           </div>
         </nav>
@@ -56,7 +58,7 @@ function Home() {
 function CustomerMenu() {
   const { session } = useSession()
   if (!session?.roles.includes('Klant')) return <Navigate to="/account" replace />
-  return <Outlet context={session.userId} />
+  return <Outlet key={session.userId} context={session.userId} />
 }
 
 function CustomerCheckout() {
@@ -128,6 +130,7 @@ export default function App() {
               <Route element={<Protected />}>
                 <Route element={<CustomerMenu />}>
                   <Route path="/menu" element={<MenuPage />} />
+                  <Route path="/tegoed" element={<WalletPage />} />
                   <Route path="/mandje" element={<CustomerCheckout />} />
                   <Route path="/bestellingen/:id" element={<OrderPage />} />
                 </Route>
