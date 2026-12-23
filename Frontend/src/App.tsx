@@ -6,6 +6,7 @@ import TableNumberPage from './features/table-number/TableNumberPage'
 import AccessPage from './features/session/AccessPage'
 import { SessionContext, useSession } from './features/session/SessionContext'
 import type { Session } from './features/session/SessionContext'
+import ParticipantsPage from './features/cashier/ParticipantsPage'
 import EventSettingsPage from './features/event-settings/EventSettingsPage'
 import DevicesPage from './features/devices/DevicesPage'
 import MenuManagement from './features/menu-management/MenuManagement'
@@ -68,6 +69,7 @@ function AccountPage() {
     <main className="mx-auto grid max-w-md gap-4 px-6 py-6">
       <h1 className="text-2xl font-extrabold">Account</h1>
       <p>{session?.displayName}</p>
+      {hasStaffRole(session, 'Kassa') && <Link className="font-semibold text-primary" to="/kassa">Deelnemer zoeken</Link>}
       {hasStaffRole(session, 'Kassa') && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
       {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/menu">Menu & voorraad</Link>}
       {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/capaciteit">Capaciteit beheren</Link>}
@@ -109,6 +111,7 @@ export default function App() {
           <Route element={<PreserveTable />}>
             <Route path="/inloggen" element={<AccessPage />} />
             <Route element={<Protected />}>
+              <Route path="/kassa" element={hasStaffRole(session, 'Kassa') ? <ParticipantsPage /> : <Navigate to="/account" replace />} />
               <Route path="/kassa/instellingen" element={hasStaffRole(session, 'Kassa') ? <EventSettingsPage /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/menu" element={hasStaffRole(session, 'Keuken') ? <MenuManagement /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/voorraad" element={hasStaffRole(session, 'Keuken') ? <KitchenStockPage /> : <Navigate to="/account" replace />} />

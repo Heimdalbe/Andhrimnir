@@ -5,11 +5,13 @@ import { hasStaffRole } from './access'
 import helm from './heimdal.png'
 import settings from './settings.svg'
 import menu from './menu.svg'
+import participants from './participants.svg'
 
 const destinations = [
   { role: 'Keuken', path: '/keuken/menu', label: 'Menu & voorraad', icon: menu },
   { role: 'Keuken', path: '/keuken/voorraad', label: 'Voorraad', icon: menu },
   { role: 'Keuken', path: '/keuken/capaciteit', label: 'Capaciteit', icon: settings },
+  { role: 'Kassa', path: '/kassa', label: 'Deelnemers', icon: participants },
   { role: 'Kassa', path: '/kassa/instellingen', label: 'Instellingen', icon: settings },
 ] as const
 
@@ -21,7 +23,7 @@ export default function StaffLayout({ title, children }: { title: string; childr
         <div className="flex items-center gap-3 text-base font-semibold"><img width="28" height="28" src={helm} alt="" />Andhrímnir</div>
         <nav className="flex flex-wrap gap-2 md:flex-col" aria-label="Medewerkers">
           {destinations.filter(({ role }) => hasStaffRole(session, role)).map(({ path, label, icon }) => (
-            <NavLink key={path} to={path} className={({ isActive }) =>
+            <NavLink end key={path} to={path} className={({ isActive }) =>
               'flex items-center gap-3 rounded border-l-3 p-3 font-semibold ' +
               (isActive ? 'border-accent bg-primary' : 'border-transparent hover:bg-white/10')}>
               <img src={icon} alt="" />{label}
