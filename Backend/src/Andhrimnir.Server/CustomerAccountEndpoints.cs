@@ -1,6 +1,6 @@
-using Andhrimnir.Domain.Orders;
 using System.Net.Mail;
 using Andhrimnir.Domain;
+using Andhrimnir.Domain.Orders;
 using Andhrimnir.Persistence;
 using Andhrimnir.Services;
 using Microsoft.EntityFrameworkCore;
@@ -51,16 +51,16 @@ internal static class CustomerAccountEndpoints
         if (account is null)
             return Results.NotFound();
 
-        var orders = await db.Orders.Where(order => order.CustomerId == userId)
-            .OrderByDescending(order => order.PlacedAt)
-            .SelectMany(order => order.Parts
-                .Where(part => part.Status != OrderStatus.Afgehaald && part.Status != OrderStatus.Geannuleerd)
-                .OrderBy(part => part.Sequence)
-                .Select(part => new
-                {
-                    part.Id, order.Number, part.Sequence, PartCount = order.Parts.Count,
-                    part.ItemName, part.Quantity, Status = part.Status.ToString()
-                })).ToListAsync(ct);
+        var orders = await (from order in db.Orders
+                            from part in order.Parts
+                            where order.CustomerId == userId &&
+                                  part.Status != OrderStatus.Afgehaald && part.Status != OrderStatus.Geannuleerd
+                            orderby order.PlacedAt descending, order.Id descending, part.Sequence
+                            select new
+                            {
+                                part.Id, order.Number, part.Sequence, PartCount = order.Parts.Count,
+                                part.ItemName, part.Quantity, Status = part.Status.ToString()
+                            }).ToListAsync(ct);
         return Results.Ok(new { account, orders });
     }
 
