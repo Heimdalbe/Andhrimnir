@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
 import { price } from '../menu-management/menu'
 import TopUp from './TopUp'
@@ -43,24 +43,28 @@ function useLookup<T>(path: string, delay = 0) {
 
 export default function ParticipantsPage() {
   const [query, setQuery] = useState('')
-  const amounts = useLookup<{ amountsCoins: number[] }>('/api/wallet/top-up-amounts')[0]
+  const search = useRef<HTMLInputElement>(null)
+  const [amounts] = useLookup<{ amountsCoins: number[] }>('/api/wallet/top-up-amounts')
   const term = query.trim()
   return (
     <StaffLayout title="Kassa">
       <div className="grid items-start gap-5 p-5 md:p-8 lg:grid-cols-[minmax(16rem,19rem)_1fr] lg:grid-rows-[max-content_1fr] lg:gap-x-8">
         <label className="grid gap-2 font-semibold">
           Zoek deelnemer
-          <input type="search" autoComplete="off" maxLength={511} placeholder="Naam of nickname"
+          <input ref={search} type="search" autoComplete="off" maxLength={511} placeholder="Naam of nickname"
             className="min-w-0 rounded border border-field bg-white p-3 font-normal focus:outline-primary"
             value={query} onChange={event => setQuery(event.target.value)} />
         </label>
-        {term && <Matches key={term} term={term} amounts={amounts?.amountsCoins} />}
+        {term && <Matches key={term} term={term} amounts={amounts?.amountsCoins} onNext={() => {
+          setQuery('')
+          search.current?.focus()
+        }} />}
       </div>
     </StaffLayout>
   )
 }
 
-function Matches({ term, amounts }: { term: string; amounts?: number[] }) {
+function Matches({ term, amounts, onNext }: { term: string; amounts?: number[]; onNext: () => void }) {
   const [matches] = useLookup<Participant[]>('/api/accounts?' + new URLSearchParams({ q: term }), 250)
   const [selected, setSelected] = useState<Participant>()
   return <>
@@ -80,7 +84,7 @@ function Matches({ term, amounts }: { term: string; amounts?: number[] }) {
       </ul>}
     </div>
     {selected !== undefined && <div className="grid min-w-0 gap-4 wrap-anywhere lg:col-start-2 lg:row-start-1 lg:row-span-2" aria-live="polite">
-      <ParticipantDetail key={selected.id} id={selected.id} amounts={amounts} onNext={() => setSelected(undefined)} />
+      <ParticipantDetail key={selected.id} id={selected.id} amounts={amounts} onNext={onNext} />
     </div>}
   </>
 }

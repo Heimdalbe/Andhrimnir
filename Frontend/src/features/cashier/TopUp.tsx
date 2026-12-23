@@ -55,7 +55,13 @@ export default function TopUp({ account, amounts, refresh, onNext }: Props) {
       onCancel={event => { if (busy) event.preventDefault() }}
       onClose={() => {
         setReceived(false)
-        if (posted || message) onNext()
+        if (dialog.current?.returnValue === 'next' || (message && !posted)) onNext()
+        if (posted) {
+          setPosted(false)
+          setAmount(undefined)
+          setMethod(undefined)
+          setMessage('')
+        }
       }}>
       <h2 id="top-up-title" className="text-xl font-extrabold">{posted ? 'Oplading voltooid' : 'Oplading controleren'}</h2>
       <p className="mt-4 font-bold">{account.name} · {account.nickname}</p>
@@ -67,7 +73,8 @@ export default function TopUp({ account, amounts, refresh, onNext }: Props) {
       </label>}
       <p className="mt-3 text-secondary">Kassamedewerker · {session?.displayName}</p>
       <div className="mt-6 flex flex-wrap justify-end gap-2">
-        <button className={secondary} disabled={busy} onClick={() => dialog.current?.close()}>{message ? 'Volgende deelnemer' : 'Terug'}</button>
+        <button className={secondary} disabled={busy} onClick={() => dialog.current?.close(message ? 'next' : 'back')}>{message ? 'Volgende deelnemer' : 'Terug'}</button>
+        {posted && message && <button className={primary} onClick={() => dialog.current?.close('account')}>Account bekijken</button>}
         {!message && <button className={primary} disabled={!received || busy} onClick={confirm}>
           {busy ? 'Bezig…' : 'Bevestig oplading'}
         </button>}
