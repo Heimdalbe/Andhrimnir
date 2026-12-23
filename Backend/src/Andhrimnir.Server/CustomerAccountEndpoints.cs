@@ -1,3 +1,4 @@
+using Andhrimnir.Domain.Orders;
 using System.Net.Mail;
 using Andhrimnir.Domain;
 using Andhrimnir.Persistence;
@@ -14,8 +15,53 @@ internal static class CustomerAccountEndpoints
         var accounts = app.MapGroup("/api/accounts")
             .RequireAuthorization(policy => policy.RequireRole(nameof(UserRole.Kassa), nameof(UserRole.Beheer)));
 
+        accounts.MapGet("", SearchAsync);
+        accounts.MapGet("/{userId:int}", DetailAsync);
         accounts.MapPost("", CreateAccountAsync);
         accounts.MapPost("/{userId:int}/code", ReissueCodeAsync);
+    }
+
+    private static async Task<IResult> SearchAsync(string? q, HttpContext context, AndhrimnirDbContext db, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var term = q?.Trim();
+        if (string.IsNullOrEmpty(term) || term.Length > 511)
+            return Results.BadRequest();
+
+        var matches = await db.Users
+            .Where(user => (user.FirstName + " " + user.LastName).Contains(term) || user.Nickname.Contains(term))
+            .OrderBy(user => user.FirstName).ThenBy(user => user.LastName).ThenBy(user => user.Id)
+            .Select(user => new { user.Id, Name = user.FirstName + " " + user.LastName, user.Nickname })
+            .ToListAsync(ct);
+        return Results.Ok(matches);
+    }
+
+    private static async Task<IResult> DetailAsync(int userId, HttpContext context, AndhrimnirDbContext db, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var account = await db.Users.Where(user => user.Id == userId)
+            .Select(user => new
+            {
+                user.Id, Name = user.FirstName + " " + user.LastName, user.Nickname, user.IsActive,
+                BalanceCoins = user.Wallet,
+                Transactions = db.WalletTransactions.Where(entry => entry.UserId == user.Id)
+                    .OrderByDescending(entry => entry.OccurredAt).ThenByDescending(entry => entry.Id).Take(5)
+                    .Select(entry => new { entry.Id, Type = entry.Type.ToString(), entry.AmountCoins, entry.OccurredAt }).ToList()
+            }).SingleOrDefaultAsync(ct);
+        if (account is null)
+            return Results.NotFound();
+
+        var orders = await db.Orders.Where(order => order.CustomerId == userId)
+            .OrderByDescending(order => order.PlacedAt)
+            .SelectMany(order => order.Parts
+                .Where(part => part.Status != OrderStatus.Afgehaald && part.Status != OrderStatus.Geannuleerd)
+                .OrderBy(part => part.Sequence)
+                .Select(part => new
+                {
+                    part.Id, order.Number, part.Sequence, PartCount = order.Parts.Count,
+                    part.ItemName, part.Quantity, Status = part.Status.ToString()
+                })).ToListAsync(ct);
+        return Results.Ok(new { account, orders });
     }
 
     private static Task<IResult> CreateAccountAsync(CustomerAccountInput input, HttpContext context,
