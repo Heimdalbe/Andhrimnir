@@ -11,7 +11,7 @@ const destinations = [
   { role: 'Keuken', path: '/keuken/menu', label: 'Menu & voorraad', icon: menu },
   { role: 'Keuken', path: '/keuken/voorraad', label: 'Voorraad', icon: menu },
   { role: 'Keuken', path: '/keuken/capaciteit', label: 'Capaciteit', icon: settings },
-  { role: 'Kassa', path: '/kassa', label: 'Deelnemer zoeken', icon: participants },
+  { role: 'Kassa', path: '/kassa', label: 'Deelnemers', icon: participants },
   { role: 'Kassa', path: '/kassa/instellingen', label: 'Instellingen', icon: settings },
 ] as const
 

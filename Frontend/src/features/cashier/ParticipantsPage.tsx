@@ -45,7 +45,7 @@ export default function ParticipantsPage() {
   const term = query.trim()
   return (
     <StaffLayout title="Kassa">
-      <div className="grid items-start gap-5 p-5 md:p-8 lg:grid-cols-[minmax(16rem,19rem)_1fr] lg:gap-8">
+      <div className="grid items-start gap-5 p-5 md:p-8 lg:grid-cols-[minmax(16rem,19rem)_1fr] lg:grid-rows-[max-content_1fr] lg:gap-x-8">
         <label className="grid gap-2 font-semibold">
           Zoek deelnemer
           <input type="search" autoComplete="off" maxLength={511} placeholder="Naam of nickname"
@@ -60,7 +60,7 @@ export default function ParticipantsPage() {
 
 function Matches({ term }: { term: string }) {
   const matches = useLookup<Participant[]>('/api/accounts?' + new URLSearchParams({ q: term }), 250)
-  const [selected, setSelected] = useState<number>()
+  const [selected, setSelected] = useState<Participant>()
   return <>
     <div className="lg:col-start-1" aria-live="polite">
       {matches === undefined && 'Zoeken…'}
@@ -68,17 +68,17 @@ function Matches({ term }: { term: string }) {
       {matches?.length === 0 && 'Geen deelnemers gevonden.'}
       {!!matches?.length && <ul className="max-h-64 divide-y divide-outline overflow-y-auto rounded-lg border border-outline bg-white p-2 lg:max-h-[60dvh]">
         {matches.map(person => <li key={person.id}>
-          <button type="button" aria-pressed={selected === person.id} onClick={() => setSelected(person.id)}
+          <button type="button" aria-pressed={selected === person} onClick={() => setSelected(person)}
             className="my-1 grid w-full cursor-pointer gap-1 border-l-3 border-transparent p-3 text-left wrap-anywhere hover:bg-stone-50 aria-pressed:border-primary aria-pressed:bg-green-50">
             <strong>{person.nickname}</strong>
             <span className="text-secondary">{person.name}</span>
-            {selected === person.id && <span className="text-xs font-semibold text-primary">Geselecteerd</span>}
+            {selected === person && <span className="text-xs font-semibold text-primary">Geselecteerd</span>}
           </button>
         </li>)}
       </ul>}
     </div>
     {selected !== undefined && <div className="grid min-w-0 gap-4 wrap-anywhere lg:col-start-2 lg:row-start-1 lg:row-span-2" aria-live="polite">
-      <ParticipantDetail key={selected} id={selected} />
+      <ParticipantDetail key={selected.id} id={selected.id} />
     </div>}
   </>
 }
@@ -86,7 +86,7 @@ function Matches({ term }: { term: string }) {
 function ParticipantDetail({ id }: { id: number }) {
   const detail = useLookup<Detail>(`/api/accounts/${id}`)
   if (detail === undefined) return <p>Deelnemer laden…</p>
-  if (!detail) return <p role="alert">Deelnemer niet beschikbaar. Kies opnieuw.</p>
+  if (!detail) return <p role="alert">Deelnemer niet beschikbaar. Pas je zoekopdracht aan.</p>
   const { account, orders } = detail
 
   return <>
