@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
 import { price } from '../menu-management/menu'
+import TopUp from './TopUp'
 import StaffLayout from '../staff/StaffLayout'
 
 type Participant = { id: number; name: string; nickname: string }
@@ -37,11 +38,12 @@ function useLookup<T>(path: string, delay = 0) {
       clearTimeout(timer)
     }
   }, [path, delay])
-  return result
+  return [result, setResult] as const
 }
 
 export default function ParticipantsPage() {
   const [query, setQuery] = useState('')
+  const amounts = useLookup<{ amountsCoins: number[] }>('/api/wallet/top-up-amounts')[0]
   const term = query.trim()
   return (
     <StaffLayout title="Kassa">
@@ -52,14 +54,14 @@ export default function ParticipantsPage() {
             className="min-w-0 rounded border border-field bg-white p-3 font-normal focus:outline-primary"
             value={query} onChange={event => setQuery(event.target.value)} />
         </label>
-        {term && <Matches key={term} term={term} />}
+        {term && <Matches key={term} term={term} amounts={amounts?.amountsCoins} />}
       </div>
     </StaffLayout>
   )
 }
 
-function Matches({ term }: { term: string }) {
-  const matches = useLookup<Participant[]>('/api/accounts?' + new URLSearchParams({ q: term }), 250)
+function Matches({ term, amounts }: { term: string; amounts?: number[] }) {
+  const [matches] = useLookup<Participant[]>('/api/accounts?' + new URLSearchParams({ q: term }), 250)
   const [selected, setSelected] = useState<Participant>()
   return <>
     <div className="lg:col-start-1" aria-live="polite">
@@ -78,13 +80,14 @@ function Matches({ term }: { term: string }) {
       </ul>}
     </div>
     {selected !== undefined && <div className="grid min-w-0 gap-4 wrap-anywhere lg:col-start-2 lg:row-start-1 lg:row-span-2" aria-live="polite">
-      <ParticipantDetail key={selected.id} id={selected.id} />
+      <ParticipantDetail key={selected.id} id={selected.id} amounts={amounts} onNext={() => setSelected(undefined)} />
     </div>}
   </>
 }
 
-function ParticipantDetail({ id }: { id: number }) {
-  const detail = useLookup<Detail>(`/api/accounts/${id}`)
+function ParticipantDetail({ id, amounts, onNext }: { id: number; amounts?: number[]; onNext: () => void }) {
+  const path = `/api/accounts/${id}`
+  const [detail, setDetail] = useLookup<Detail>(path)
   if (detail === undefined) return <p>Deelnemer laden…</p>
   if (!detail) return <p role="alert">Deelnemer niet beschikbaar. Pas je zoekopdracht aan.</p>
   const { account, orders } = detail
@@ -100,6 +103,14 @@ function ParticipantDetail({ id }: { id: number }) {
     <div className={panel + ' flex flex-wrap items-center justify-between gap-2'}>
       Huidig tegoed <strong className="text-xl">{price(account.balanceCoins)}</strong>
     </div>
+    {account.isActive && <section className={panel}>
+      <TopUp account={account} amounts={amounts} onNext={onNext}
+        refresh={async () => {
+          const updated = await api<Detail>(path)
+          setDetail(updated)
+          return updated.account.balanceCoins
+        }} />
+    </section>}
     <section className={panel}>
       <h3 className="text-base font-bold">Open bestellingen</h3>
       {!orders.length && <p className="mt-3 text-secondary">Geen open bestellingen.</p>}
