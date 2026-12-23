@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { cents, coins } from '../menu/menu'
 import type { Category } from '../menu/menu'
 import { lineKey, useCart } from './cart'
+import { useWallet } from '../wallet/useWallet'
 import { time } from './time'
 
 type Slot = { lineNumber: number; slotStart: string | null; pickupAt: string }
@@ -15,7 +16,7 @@ const field = 'w-full rounded-sm border border-field p-3 text-sm focus-visible:o
 export default function CheckoutPage({ userId }: { userId: number }) {
   const { lines, save } = useCart(userId)
   const [menu, setMenu] = useState<Category[]>()
-  const [wallet, setWallet] = useState<number>()
+  const wallet = useWallet(lines.length > 0)
   const [plans, setPlans] = useState<Plan[]>([])
   const [selection, setSelection] = useState(0)
   const [review, setReview] = useState(false)
@@ -29,10 +30,7 @@ export default function CheckoutPage({ userId }: { userId: number }) {
   const plan = plans[selection]
 
   function refresh() {
-    return Promise.all([api<Category[]>('/api/menu'), api<{ balanceCoins: number }>('/api/wallet')]).then(([catalog, balance]) => {
-      setMenu(catalog)
-      setWallet(balance.balanceCoins)
-    })
+    return api<Category[]>('/api/menu').then(setMenu)
   }
 
   useEffect(() => {
@@ -51,7 +49,7 @@ export default function CheckoutPage({ userId }: { userId: number }) {
   })
   const total = cart.reduce((sum, line) => sum + line.subtotal, 0)
   const valid = cart.length > 0 && cart.every(line => !line.unavailable && line.subtotal % 100 === 0)
-  const canPay = wallet !== undefined && wallet * 100 >= total
+  const canPay = wallet != null && wallet.balanceCoins * 100 >= total
 
   async function getPlan() {
     if (!valid || busy) return
@@ -181,8 +179,9 @@ export default function CheckoutPage({ userId }: { userId: number }) {
       </div>}
       {cart.length > 0 && menu && <div className="grid gap-3 border-t border-outline pt-4">
         <div className="flex justify-between font-bold"><span>Totaal</span><span>{coins(total)}</span></div>
-        {wallet !== undefined && <div className="flex justify-between text-sm"><span>Beschikbaar tegoed</span><span>{coins(wallet * 100)}</span></div>}
-        {wallet !== undefined && !canPay && <p className="text-sm text-danger">Je hebt onvoldoende tegoed. Laad op bij de kassa.</p>}
+        {wallet === null && <p role="alert" className="text-danger">Tegoed niet beschikbaar. We proberen opnieuw.</p>}
+        {wallet && <div className="flex justify-between text-sm"><span>Beschikbaar tegoed</span><span>{coins(wallet.balanceCoins * 100)}</span></div>}
+        {wallet && !canPay && <p className="text-sm text-danger">Je hebt onvoldoende tegoed. Laad op bij de kassa.</p>}
         <div className="fixed inset-x-0 bottom-17 z-10 border-t border-outline bg-white px-6 py-3 md:static md:border-0 md:p-0">
           {review
             ? <button className={`${action} w-full`} disabled={busy || !valid || !canPay} onClick={() => void confirm()}>Bevestigen en {coins(total)} betalen</button>
