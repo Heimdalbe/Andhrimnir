@@ -6,6 +6,7 @@ import TableNumberPage from './features/table-number/TableNumberPage'
 import CustomerNav from './features/menu/CustomerNav'
 import WalletPage from './features/wallet/WalletPage'
 import CheckoutPage from './features/cart/CheckoutPage'
+import OrdersPage from './features/cart/OrdersPage'
 import OrderPage from './features/cart/OrderPage'
 import MenuPage from './features/menu/MenuPage'
 import AccessPage from './features/session/AccessPage'
@@ -29,6 +30,7 @@ function CustomerLayout() {
           <div className="flex gap-3 text-xs font-semibold md:gap-4 md:text-sm">
             <Link to="/menu">Menu</Link>
             <Link to="/mandje">Mandje</Link>
+            {customer && <Link className="hidden md:block" to="/bestellingen">Bestellingen</Link>}
             {customer && <Link className="hidden md:block" to="/tegoed">Tegoed</Link>}
             <Link to="/account">Account</Link>
           </div>
@@ -132,6 +134,7 @@ export default function App() {
                   <Route path="/menu" element={<MenuPage />} />
                   <Route path="/tegoed" element={<WalletPage />} />
                   <Route path="/mandje" element={<CustomerCheckout />} />
+                  <Route path="/bestellingen" element={<OrdersPage />} />
                   <Route path="/bestellingen/:id" element={<OrderPage />} />
                 </Route>
                 <Route path="/account" element={<AccountPage />} />
