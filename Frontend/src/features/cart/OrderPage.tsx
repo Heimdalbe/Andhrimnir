@@ -7,6 +7,10 @@ import { cents, coins } from '../menu/menu'
 
 export default function OrderPage() {
   const { id } = useParams()
+  return id && /^\d+$/.test(id) ? <OrderDetail key={id} id={id} /> : <p>Ongeldig bestelnummer.</p>
+}
+
+function OrderDetail({ id }: { id: string }) {
   const { orders, failed, refresh } = useOrders(id)
   const order = orders?.[0]
   const [message, setMessage] = useState('')
@@ -32,6 +36,7 @@ export default function OrderPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-6 py-6">
       <h1 className="text-2xl font-extrabold">{order ? `Bestelling #${String(order.number).padStart(3, '0')}` : 'Bestelling'}</h1>
+      {!order && !failed && <p>Bestelling laden…</p>}
       {failed && <p role="alert">Je bestelling kon niet worden bijgewerkt. <button className="underline" onClick={refresh}>Opnieuw proberen</button></p>}
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
       {order && <>
