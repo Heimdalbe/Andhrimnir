@@ -14,8 +14,19 @@ internal static partial class OrderEndpoints
     public static void MapOrderEndpoints(this WebApplication app)
     {
         var orders = app.MapGroup("/api/orders").RequireAuthorization(policy => policy.RequireRole(nameof(UserRole.Klant)));
+        orders.MapGet("", ListAsync);
         orders.MapPost("", ConfirmAsync);
         orders.MapGet("/{id:long:min(1)}", GetAsync);
+    }
+
+    private static async Task<IResult> ListAsync(HttpContext context, OrderCheckout checkout, CancellationToken ct)
+    {
+        if (!TryCustomerId(context, out var customerId))
+            return Results.Unauthorized();
+
+        context.Response.Headers.CacheControl = "no-store";
+        var orders = await checkout.ListAsync(customerId, ct);
+        return Results.Ok(orders.Select(Response));
     }
 
     private static async Task<IResult> GetAsync(long id, HttpContext context, OrderCheckout checkout, CancellationToken ct)

@@ -70,7 +70,7 @@ public sealed class EndpointAuthorizationTests
             "POST /api/menu/items/{itemId:int}/option-groups", "PUT /api/menu/items/{itemId:int}/option-groups/{groupId:int}",
             "DELETE /api/menu/items/{itemId:int}/option-groups/{groupId:int}");
         Expect([Klant, Beheer], "POST /api/capacity/plan");
-        Expect([Klant], "POST /api/orders", "GET /api/orders/{id:long:min(1)}", "POST /api/orders/{orderId:long}/cancellation-requests");
+        Expect([Klant], "GET /api/orders", "POST /api/orders", "GET /api/orders/{id:long:min(1)}", "POST /api/orders/{orderId:long}/cancellation-requests");
 
         Assert.Equal(expected.Keys.Order(), routes.Keys.Order());
         var policies = app.Services.GetRequiredService<IAuthorizationPolicyProvider>();

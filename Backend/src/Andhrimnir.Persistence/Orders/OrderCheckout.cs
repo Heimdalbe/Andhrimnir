@@ -10,6 +10,10 @@ namespace Andhrimnir.Persistence.Orders;
 public sealed class OrderCheckout(AndhrimnirDbContext db, MenuStock stock, CapacityBookings capacity,
     WalletLedger wallet, TimeProvider clock)
 {
+    public Task<List<Order>> ListAsync(int customerId, CancellationToken ct) =>
+        CustomerOrders(customerId).OrderByDescending(order => order.PlacedAt)
+            .ThenByDescending(order => order.Id).ToListAsync(ct);
+
     public Task<Order?> GetAsync(int customerId, long orderId, CancellationToken ct) =>
         CustomerOrders(customerId).SingleOrDefaultAsync(order => order.Id == orderId, ct);
 
