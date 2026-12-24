@@ -13,11 +13,12 @@ export type Order = { id: number; number: number; placedAt: string; totalCoins: 
 export function useOrders(id?: string) {
   const [orders, setOrders] = useState<Order[]>()
   const [failed, setFailed] = useState(false)
-  const request = useRef(0)
+  const request = useRef<symbol | undefined>(undefined)
   const ready = useRef<Set<number> | undefined>(undefined)
 
   const refresh = useCallback(async () => {
-    const current = ++request.current
+    const current = Symbol()
+    request.current = current
     try {
       const data = id ? [await api<Order>(`/api/orders/${id}`)] : await api<Order[]>('/api/orders')
       if (current !== request.current) return
@@ -37,9 +38,12 @@ export function useOrders(id?: string) {
 
   useEffect(() => {
     void Promise.resolve().then(refresh)
+    const offline = () => setFailed(true)
+    window.addEventListener('offline', offline)
     window.addEventListener('online', refresh)
     return () => {
-      request.current++
+      request.current = undefined
+      window.removeEventListener('offline', offline)
       window.removeEventListener('online', refresh)
     }
   }, [refresh])
