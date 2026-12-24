@@ -1,30 +1,17 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { api, ApiError } from '../../api'
-import { useUpdates } from '../../realtime'
+import { useOrders } from './useOrders'
+import PartStatus from './PartStatus'
 import { cents, coins } from '../menu/menu'
-import { time } from './time'
-
-type Part = {
-  id: number; pickupNumber: string; status: string; itemName: string; quantity: number
-  unitPrice: number; pickupAt: string | null; slotStart: string | null
-  options: { name: string }[]
-  cancellation: { status: string; reason: string | null } | null
-}
-type Order = { id: number; number: number; totalCoins: number; tableNumber: string | null; parts: Part[] }
 
 export default function OrderPage() {
   const { id } = useParams()
-  const [order, setOrder] = useState<Order>()
+  const { orders, failed, refresh } = useOrders(id)
+  const order = orders?.[0]
   const [message, setMessage] = useState('')
   const [confirmation, setConfirmation] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
-  const refresh = useCallback(() => {
-    void api<Order>(`/api/orders/${id}`).then(setOrder).catch(() => setMessage('Je bestelling kon niet worden opgehaald.'))
-  }, [id])
-  useEffect(() => { void Promise.resolve().then(refresh) }, [refresh])
-  useUpdates('/hubs/order-updates', 'OrdersChanged', refresh)
-
   async function cancel() {
     setBusy(true)
     setMessage('')
@@ -45,6 +32,7 @@ export default function OrderPage() {
   return (
     <main className="mx-auto max-w-3xl space-y-5 px-6 py-6">
       <h1 className="text-2xl font-extrabold">{order ? `Bestelling #${String(order.number).padStart(3, '0')}` : 'Bestelling'}</h1>
+      {failed && <p role="alert">Je bestelling kon niet worden bijgewerkt. <button className="underline" onClick={refresh}>Opnieuw proberen</button></p>}
       {message && <p role="alert" className="text-sm text-danger">{message}</p>}
       {order && <>
         <p className="text-sm text-secondary">Afhalen aan de balie{order.tableNumber && ` · tafel ${order.tableNumber}`}</p>
@@ -52,8 +40,8 @@ export default function OrderPage() {
           {order.parts.map(part => <li key={part.id} className="space-y-2 py-4">
             <div className="flex justify-between gap-4 font-semibold"><span>{part.pickupNumber} · {part.quantity}× {part.itemName}</span><span>{coins(cents(part.unitPrice) * part.quantity)}</span></div>
             <p className="text-sm text-secondary">{part.options.map(option => option.name).join(' · ')}</p>
-            <p className="text-sm font-bold text-primary">{part.status}{part.slotStart && part.pickupAt && ` · afhalen om ${time(part.pickupAt)}`}</p>
-            {part.cancellation && <p className="text-sm">
+            <PartStatus part={part} />
+            {part.status !== 'Geannuleerd' && part.cancellation && <p className="text-sm">
               Annulatie {part.cancellation.status === 'InBehandeling' ? 'in behandeling' : part.cancellation.status.toLowerCase()}
               {part.cancellation.reason && ` · ${part.cancellation.reason}`}
             </p>}
@@ -72,6 +60,7 @@ export default function OrderPage() {
           </div>
         </section>}
       </>}
+      <Link to="/bestellingen" className="block font-semibold text-primary">Mijn bestellingen</Link>
       <Link to="/menu" className="block font-semibold text-primary">Terug naar menu</Link>
     </main>
   )
