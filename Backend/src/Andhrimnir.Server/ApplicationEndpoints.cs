@@ -16,6 +16,7 @@ internal static class ApplicationEndpoints
         app.MapMenuEndpoints();
         app.MapCapacityEndpoints();
         app.MapOrderEndpoints();
+        app.MapKitchenEndpoints();
         app.MapOrderCancellationEndpoints();
     }
 }
