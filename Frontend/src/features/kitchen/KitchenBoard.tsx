@@ -55,6 +55,7 @@ export default function KitchenBoard() {
       if (current !== request.current) return
       const previous = known.current
       known.current = new Set(next.map(part => part.orderId))
+      setNow(Date.now())
       setParts(next)
       setFailed(false)
       if (previous && audio.current && next.some(part => !previous.has(part.orderId))) signal(audio.current)
@@ -67,13 +68,13 @@ export default function KitchenBoard() {
 
   useUpdates('/hubs/order-updates', 'KitchenChanged', refresh)
   useEffect(() => {
-    void refresh()
+    const initial = setTimeout(refresh, 0)
     const timer = setInterval(() => {
       setNow(Date.now())
       void refresh()
     }, 30000)
     return () => {
-      request.current++
+      clearTimeout(initial)
       clearInterval(timer)
       void audio.current?.close()
     }
