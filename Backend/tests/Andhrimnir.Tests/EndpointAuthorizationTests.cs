@@ -57,7 +57,7 @@ public sealed class EndpointAuthorizationTests
         Expect([Klant, Keuken, Kassa, Beheer], "GET /api/wallet");
         Expect([Kassa, Beheer], "POST /api/accounts", "POST /api/accounts/{userId:int}/code",
             "GET /api/event-settings", "PUT /api/event-settings", "PUT /api/event-settings/ordering-paused");
-        Expect([Keuken, Beheer], "GET /api/devices", "GET /api/devices/{id:int}", "POST /api/devices", "PUT /api/devices/{id:int}",
+        Expect([Keuken, Beheer], "GET /api/kitchen/orders", "GET /api/devices", "GET /api/devices/{id:int}", "POST /api/devices", "PUT /api/devices/{id:int}",
             "GET /api/capacity", "GET /api/order-cancellations", "POST /api/order-cancellations/{partId:long}/decision",
             "POST /api/menu/categories", "PUT /api/menu/categories/{id:int}", "DELETE /api/menu/categories/{id:int}",
             "POST /api/menu/items", "PUT /api/menu/items/{id:int}", "DELETE /api/menu/items/{id:int}",
