@@ -9,6 +9,7 @@ import type { Session } from './features/session/SessionContext'
 import EventSettingsPage from './features/event-settings/EventSettingsPage'
 import DevicesPage from './features/devices/DevicesPage'
 import MenuManagement from './features/menu-management/MenuManagement'
+import KitchenBoard from './features/kitchen/KitchenBoard'
 import KitchenStockPage from './features/menu-management/KitchenStockPage'
 import { hasStaffRole } from './features/staff/access'
 
@@ -71,6 +72,7 @@ function AccountPage() {
       {hasStaffRole(session, 'Kassa') && <Link className="font-semibold text-primary" to="/kassa/instellingen">Evenement instellen</Link>}
       {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/menu">Menu & voorraad</Link>}
       {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/capaciteit">Capaciteit beheren</Link>}
+      {hasStaffRole(session, 'Keuken') && <Link className="font-semibold text-primary" to="/keuken/bestellingen">Bestellingenbord</Link>}
       <Link to={link} className="font-semibold text-primary">Tafelnummer wijzigen</Link>
       {error && <p className="text-danger" role="alert">Uitloggen is mislukt. Probeer opnieuw.</p>}
       <button onClick={logout} className="min-h-12 cursor-pointer rounded-full border border-outline font-bold text-primary">Uitloggen</button>
@@ -113,6 +115,7 @@ export default function App() {
               <Route path="/keuken/menu" element={hasStaffRole(session, 'Keuken') ? <MenuManagement /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/voorraad" element={hasStaffRole(session, 'Keuken') ? <KitchenStockPage /> : <Navigate to="/account" replace />} />
               <Route path="/keuken/capaciteit" element={hasStaffRole(session, 'Keuken') ? <DevicesPage /> : <Navigate to="/account" replace />} />
+              <Route path="/keuken/bestellingen" element={hasStaffRole(session, 'Keuken') ? <KitchenBoard /> : <Navigate to="/account" replace />} />
             </Route>
             <Route element={<CustomerLayout />}>
               <Route index element={<Home />} />
