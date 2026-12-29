@@ -64,6 +64,22 @@ public sealed class OrderTests
     }
 
     [Fact]
+    public void PreparationRejectsStaleActionsAndCannotBypassCancellationOrPickup()
+    {
+        var part = ScheduledPart();
+        Assert.False(part.TryChangePreparation(OrderStatus.Geannuleerd, 1, 8, PlacedAt));
+        Assert.True(part.TryChangePreparation(OrderStatus.Bezig, 1, 8, PlacedAt));
+        Assert.False(part.TryChangePreparation(OrderStatus.Klaar, 1, 9, PlacedAt));
+        Assert.True(part.TryChangePreparation(OrderStatus.Klaar, 2, 9, PlacedAt));
+        Assert.False(part.TryChangePreparation(OrderStatus.Afgehaald, 3, 9, PlacedAt));
+        Assert.True(part.TryChangePreparation(OrderStatus.Bezig, 3, 9, PlacedAt));
+        Assert.True(part.TryChangePreparation(OrderStatus.Nieuw, 4, 9, PlacedAt));
+        Assert.True(part.RequestCancellation(7, PlacedAt));
+        Assert.False(part.TryChangePreparation(OrderStatus.Bezig, 5, 8, PlacedAt));
+        Assert.Equal(CancellationStatus.InBehandeling, Assert.Single(part.Cancellations).Status);
+    }
+
+    [Fact]
     public void StatusChangesRecordTheActorAndUtcTime()
     {
         var part = ScheduledPart();

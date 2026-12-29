@@ -59,9 +59,7 @@ internal static class KitchenEndpoints
         if (part is null) return Results.NotFound();
 
         var previous = part.Status;
-        if (part.Revision != input.Revision || previous == OrderStatus.Afgehaald ||
-            part.Cancellations.Any(c => c.Status == CancellationStatus.InBehandeling) ||
-            !part.TryChangeStatus(Enum.Parse<OrderStatus>(input.Status), actor, clock.GetUtcNow()))
+        if (!part.TryChangePreparation(Enum.Parse<OrderStatus>(input.Status), input.Revision, actor, clock.GetUtcNow()))
             return Results.Conflict(new { Message = "Controleer de actuele status en eventuele annulatieaanvraag." });
 
         var customer = await db.Orders.Where(o => o.Id == part.OrderId).Select(o => o.CustomerId).SingleAsync(ct);
