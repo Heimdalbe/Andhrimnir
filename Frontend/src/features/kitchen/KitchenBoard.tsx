@@ -4,6 +4,7 @@ import { api, ApiError } from '../../api'
 import { useUpdates } from '../../realtime'
 import { localTime } from '../event-settings/time'
 import StaffLayout from '../staff/StaffLayout'
+import TicketActions from './TicketActions'
 import { overdue, preparationTotals, stages, type Ticket } from './board'
 
 function signal(audio: AudioContext) {
@@ -17,7 +18,7 @@ function signal(audio: AudioContext) {
   tone.stop(audio.currentTime + 0.45)
 }
 
-function OrderCard({ part, late, total }: { part: Ticket; late: boolean; total: number }) {
+function OrderCard({ part, late, total, refresh }: { part: Ticket; late: boolean; total: number; refresh: () => Promise<void> }) {
   return (
     <article className={'rounded-md border bg-white text-base wrap-anywhere ' + (late ? 'border-danger' : 'border-outline')}>
       <header className={'flex flex-wrap items-center justify-between gap-1 rounded-t-sm px-4 py-3 font-bold ' + (late ? 'bg-danger text-white' : 'bg-ink text-white')}>
@@ -35,6 +36,7 @@ function OrderCard({ part, late, total }: { part: Ticket; late: boolean; total: 
         {!part.hasDevice && <span className="inline-block rounded bg-primary/10 px-2 py-1 text-sm font-bold text-primary">Zonder toestel</span>}
         <p className="text-sm font-semibold text-secondary">{part.preparationMinutes != null && part.preparationMinutes + ' min/stuk · '}{total} min totaal</p>
       </div>
+      <TicketActions key={part.requestId} part={part} refresh={refresh} />
     </article>
   )
 }
@@ -111,7 +113,7 @@ export default function KitchenBoard() {
             return (
               <section key={stage} className="min-w-0 space-y-3">
                 <h2 className="flex items-center justify-between border-b-2 border-primary pb-2 text-xl font-extrabold">{stage}<span className="rounded bg-primary px-2 text-base text-white">{column.length}</span></h2>
-                {column.map(part => <OrderCard key={part.id} part={part} late={overdue(part, now)} total={totals.get(part.orderId) ?? 0} />)}
+                {column.map(part => <OrderCard refresh={refresh} key={part.id} part={part} late={overdue(part, now)} total={totals.get(part.orderId) ?? 0} />)}
                 {!column.length && <p className="text-secondary">Geen bestellingen</p>}
               </section>
             )
