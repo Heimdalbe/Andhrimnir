@@ -48,6 +48,11 @@ public sealed class OrderPart
     public int Revision { get; private set; }
     public IReadOnlyList<OrderStatusChange> StatusChanges => _statusChanges.AsReadOnly();
 
+    public bool TryChangePreparation(OrderStatus nextStatus, int revision, int actorId, DateTimeOffset changedAt) =>
+        revision == Revision && Status != OrderStatus.Afgehaald && PendingCancellation() is null &&
+        nextStatus is OrderStatus.Nieuw or OrderStatus.Bezig or OrderStatus.Klaar &&
+        TryChangeStatus(nextStatus, actorId, changedAt);
+
     public bool TryChangeStatus(OrderStatus nextStatus, int actorId, DateTimeOffset changedAt)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(actorId);
